@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://github.com/JLib271/humeta-library/blob/main/schema/constructs.schema.json",
+  "$id": "https://github.com/stemedplus/humeta-library/blob/main/schema/constructs.schema.json",
   "title": "Construct vocabulary",
   "type": "object",
   "additionalProperties": false,

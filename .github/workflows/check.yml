@@ -22,7 +22,7 @@ jobs:
           persist-credentials: false
       - uses: actions/checkout@v7
         with:
-          repository: JLib271/HuMeta
+          repository: stemedplus/HuMeta
           path: .humeta
           persist-credentials: false
       - uses: actions/setup-python@v7
