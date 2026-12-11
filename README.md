@@ -10,14 +10,14 @@ The library describes instruments. It never stores item text, unless an
 instrument's terms explicitly allow republishing, and even then it links
 instead of copying by default.
 
-**Browse it at the [HuMeta Library website](https://jlib271.github.io/humeta-library/).**
+**Browse it at the [HuMeta Library website](https://stemedplus.github.io/humeta-library/).**
 Recommend an instrument, theory, or correction from its
-[Recommend page](https://jlib271.github.io/humeta-library/recommend/), or with
-the [issue forms](https://github.com/JLib271/humeta-library/issues/new/choose).
+[Recommend page](https://stemedplus.github.io/humeta-library/recommend/), or with
+the [issue forms](https://github.com/stemedplus/humeta-library/issues/new/choose).
 
 ## Datasets
 
-The website's [Datasets](https://jlib271.github.io/humeta-library/datasets/)
+The website's [Datasets](https://stemedplus.github.io/humeta-library/datasets/)
 pages list research data deposited in the STEMEd+ Library's
 [Data collection](https://works.hcommons.org/collections/stemedplus-data) in
 the STEMEd+ Commons Library, and link each deposit to the instruments, constructs, and
@@ -31,7 +31,7 @@ collection's public records daily; the HuMeta Portal reads the resulting
 
 ## Studies
 
-The [Studies](https://jlib271.github.io/humeta-library/studies/) pages list
+The [Studies](https://stemedplus.github.io/humeta-library/studies/) pages list
 studies registered in the STEMEd+ Library's
 [Studies collection](https://works.hcommons.org/collections/stemedplus-studies):
 a study's design (its HuMeta profile as a PDF and `humeta.json`), deposited
@@ -48,7 +48,7 @@ into `data/studies.json`.
 This is the library's home, for instrument experts, reviewers, and the
 governance committee: the records, the community recommendations waiting for
 review, the validator, and the website. The
-[HuMeta Portal](https://github.com/JLib271/HuMeta), which researchers use to
+[HuMeta Portal](https://github.com/stemedplus/HuMeta), which researchers use to
 plan studies, reads the library from the files this website publishes
 (`data/library.tar.gz`, described by `data/library.json`), so a change merged
 here reaches the portal once the website is rebuilt, with no change to the
@@ -88,16 +88,16 @@ instrument and a study described with HuMeta use the same words:
 | `settings`, evidence `sample.setting` | `learning_environment` |
 | `participants`, evidence `sample.participants` | `participant_role`: who the instrument gathers data about (for an observation protocol, the people observed) |
 | evidence `sample.institution_type` | `institution_type` |
-| `instrument_type` (library's own, finer) | maps to `data_collection_method` ([`oem/instrument_metadata.py`](https://github.com/JLib271/HuMeta/blob/main/oem/instrument_metadata.py) in the portal) |
+| `instrument_type` (library's own, finer) | maps to `data_collection_method` ([`oem/instrument_metadata.py`](https://github.com/stemedplus/HuMeta/blob/main/oem/instrument_metadata.py) in the portal) |
 | rubric categories and criteria | map to `measurement_evidence` (`humeta_evidence` in `evidence_rubric.json`) |
 
 `scripts/validate_library.py` rejects terms that are not current (unknown or
 deprecated) in the HuMeta vocabulary. To add a term the library needs, propose
-it in the [HuMeta profile](https://github.com/JLib271/humeta-profile/issues/new/choose)
+it in the [HuMeta profile](https://github.com/stemedplus/humeta-profile/issues/new/choose)
 rather than adding it to the library.
 
 **DataCite.** Each instrument record is also published as DataCite 4.7 metadata
-([`oem/instrument_metadata.py`](https://github.com/JLib271/HuMeta/blob/main/oem/instrument_metadata.py) in the portal; `data/datacite/<id>.json` on the Library
+([`oem/instrument_metadata.py`](https://github.com/stemedplus/HuMeta/blob/main/oem/instrument_metadata.py) in the portal; `data/datacite/<id>.json` on the Library
 website), and its Library page embeds a schema.org description. The instrument
 is typed `Text` with resource type "Research instrument: ..." (the STEMEd+ Commons Library files
 instruments as Text document > Other; DataCite's `Instrument` type is meant for
@@ -147,7 +147,7 @@ reliability, II Forms reliability, III Item analysis, IV Pre-item content
 validity, V Post-item content validity, VI Communication validity, VII Cultural
 validity, VIII Scale analysis, IX Criterion and construct validity, X
 Multiple-choice item writing, XI Likert-type item writing), each with lettered
-criteria. The portal's [`oem/evidence.py`](https://github.com/JLib271/HuMeta/blob/main/oem/evidence.py) builds the profile:
+criteria. The portal's [`oem/evidence.py`](https://github.com/stemedplus/HuMeta/blob/main/oem/evidence.py) builds the profile:
 
 - Evidence records meet criteria through their type and statistic (a
   `cronbach_alpha` record meets I.A and I.B; a `test_retest` record meets II.C;
@@ -238,7 +238,7 @@ code list, a `code_list` (CIP 2020 codes from the US National Center for Educati
 `major_cip`).
 
 **Variable names** are generated, not typed, using the rules in
-The portal's [`oem/naming.py`](https://github.com/JLib271/HuMeta/blob/main/oem/naming.py): `<instrument prefix>_<item_id>` (e.g. `gci_q05`), one 0/1
+The portal's [`oem/naming.py`](https://github.com/stemedplus/HuMeta/blob/main/oem/naming.py): `<instrument prefix>_<item_id>` (e.g. `gci_q05`), one 0/1
 variable per option for select-all items (`gci_q01_c`), fixed names for
 standard variables, and `_pre` / `_post` / `_t1` … suffixes for repeated
 measures. Each instrument's `variable_prefix` must be unique and never change

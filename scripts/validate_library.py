@@ -10,7 +10,7 @@ needs_check items.
 
 HuMeta vocabulary terms (disciplines, participant roles, and so on) are checked
 against the HuMeta profile's vocabularies.json, downloaded from
-https://github.com/JLib271/humeta-profile unless --vocabularies gives a local
+https://github.com/stemedplus/humeta-profile unless --vocabularies gives a local
 copy. If it cannot be read, those checks are skipped with a warning.
 
 Usage: python scripts/validate_library.py [path/to/library] [--vocabularies PATH_OR_URL]

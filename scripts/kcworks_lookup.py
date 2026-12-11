@@ -26,7 +26,7 @@ SITE = "https://works.hcommons.org"
 #: Collections (InvenioRDM community slugs) that count: the HuMeta Instrument Library subcollection and its parent
 STEMEDPLUS_COLLECTIONS = ("humetainstrumentlibrary", "stemedplus")
 KCWORKS_DOI_PREFIX = "10.17613/"
-USER_AGENT = "HuMeta-Library (https://github.com/JLib271/humeta-library)"
+USER_AGENT = "HuMeta-Library (https://github.com/stemedplus/humeta-library)"
 
 RECORD_RE = re.compile(r"works\.hcommons\.org/records/([a-z0-9]{5}-[a-z0-9]{5})", re.I)
 DOI_RE = re.compile(r"(10\.\d{4,9}/[^\s?#\"<>]+)", re.I)

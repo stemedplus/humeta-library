@@ -2,7 +2,7 @@
 
 The HuMeta Instrument Library's content is licensed as follows. Code in this
 repository (`scripts/`, `tests/`, and the website files in `site/`) is under the
-GNU AGPL v3.0 or later; see [`LICENSE-CODE`](https://github.com/JLib271/humeta-library/blob/main/LICENSE-CODE).
+GNU AGPL v3.0 or later; see [`LICENSE-CODE`](https://github.com/stemedplus/humeta-library/blob/main/LICENSE-CODE).
 
 ## 1. Library records: CC BY-SA 4.0
 
@@ -14,7 +14,7 @@ You may reuse and adapt them, including commercially, if you credit the
 library and release adapted material under the same license.
 
 Suggested attribution: *HuMeta Instrument Library
-(https://github.com/JLib271/humeta-library).*
+(https://github.com/stemedplus/humeta-library).*
 
 The JSON Schemas in `schema/` are part of the library content and
 are also CC BY-SA 4.0, so others can adopt the record format. The validator and

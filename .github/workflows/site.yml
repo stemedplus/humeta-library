@@ -1,7 +1,7 @@
 name: Library website
 
 # Builds the HuMeta Library website and publishes it to GitHub Pages
-# (https://jlib271.github.io/humeta-library/). The site includes data/library.tar.gz, the library's
+# (https://stemedplus.github.io/humeta-library/). The site includes data/library.tar.gz, the library's
 # own files, which the HuMeta Portal reads; so publishing the site is how a merged change reaches the
 # portal. Rebuilt daily, so new deposits in the STEMEd+ Library's Data and Studies collections appear on
 # the Datasets and Studies pages, and changes to the portal's code that shape the pages show up.
@@ -30,7 +30,7 @@ jobs:
           fetch-depth: 0  # full history: the instruments feed dates each instrument by when it was added
       - uses: actions/checkout@v7
         with:
-          repository: JLib271/HuMeta
+          repository: stemedplus/HuMeta
           path: .humeta
           persist-credentials: false
       - uses: actions/setup-python@v7
@@ -39,7 +39,7 @@ jobs:
       - name: Refresh the shared STEMEd+ look
         continue-on-error: true
         run: |
-          git clone --depth 1 https://github.com/JLib271/stemedplus-theme.git "$RUNNER_TEMP/stemedplus-theme"
+          git clone --depth 1 https://github.com/stemedplus/stemedplus-theme.git "$RUNNER_TEMP/stemedplus-theme"
           python "$RUNNER_TEMP/stemedplus-theme/apply.py" .
       - run: pip install -r requirements.txt
       - name: Validate the library

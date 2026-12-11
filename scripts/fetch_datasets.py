@@ -45,8 +45,8 @@ DATA_COLLECTION = "stemedplus-data"
 #: The STEMEd+ Library's Studies subcollection: registered studies, each with its own DOI
 STUDIES_COLLECTION = "stemedplus-studies"
 #: The indexes the current website publishes, reused when the STEMEd+ Commons Library can't be reached
-PUBLISHED_INDEX = "https://jlib271.github.io/humeta-library/data/datasets.json"
-PUBLISHED_STUDY_INDEX = "https://jlib271.github.io/humeta-library/data/studies.json"
+PUBLISHED_INDEX = "https://stemedplus.github.io/humeta-library/data/datasets.json"
+PUBLISHED_STUDY_INDEX = "https://stemedplus.github.io/humeta-library/data/studies.json"
 #: kind -> (default collection, index format, published index)
 KINDS = {
     "datasets": (DATA_COLLECTION, "humeta-dataset-index", PUBLISHED_INDEX),

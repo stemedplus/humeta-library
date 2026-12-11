@@ -7,8 +7,8 @@ authors:
     given-names: Julie C.
     affiliation: Michigan State University
   - name: "HuMeta Instrument Library contributors"
-repository: "https://github.com/JLib271/humeta-library"
-url: "https://jlib271.github.io/humeta-library/"
+repository: "https://github.com/stemedplus/humeta-library"
+url: "https://stemedplus.github.io/humeta-library/"
 license: CC-BY-SA-4.0
 keywords:
   - research instruments
