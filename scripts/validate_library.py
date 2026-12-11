@@ -26,7 +26,7 @@ import urllib.request
 
 from jsonschema import Draft202012Validator, FormatChecker
 
-VOCABULARIES_URL = "https://raw.githubusercontent.com/JLib271/humeta-profile/main/vocabularies.json"
+VOCABULARIES_URL = "https://raw.githubusercontent.com/stemedplus/humeta-profile/main/vocabularies.json"
 
 
 def load(path: Path):
