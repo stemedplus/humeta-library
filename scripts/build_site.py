@@ -43,6 +43,8 @@ from html import escape
 from pathlib import Path
 from xml.sax.saxutils import escape as xml_escape
 
+import contributors  # scripts/contributors.py, beside this file
+
 REPO = Path(__file__).resolve().parent.parent
 
 
@@ -201,8 +203,11 @@ def status_tag(status: str | None) -> str:
 # ---------------------------------------------------------------- site
 class Site:
     def __init__(self, lib: Library, out: Path, vocab: dict[str, dict[str, str]], datasets: dict | None = None,
-                 studies: dict | None = None):
+                 studies: dict | None = None, people: list[dict] | None = None):
         self.lib = lib
+        #: Credited contributors (scripts/contributors.py), each with their contributions
+        self.people: list[dict] = list(people or [])
+        self.credits_by_page = contributors.by_record(self.people)
         self.out = out
         self.vocab = vocab
         #: The dataset index from scripts/fetch_datasets.py (empty if none was fetched)
@@ -255,7 +260,7 @@ class Site:
 <div class="sp-notice" role="note" style="background:#fff7dc;border-bottom:1px solid #e8d9a0;color:#33301f;font:15px/1.5 system-ui,-apple-system,'Segoe UI',Roboto,sans-serif"><div style="max-width:1100px;margin:0 auto;padding:10px 20px"><strong>Under construction.</strong> These resources are currently being built out. We do not scrape the web; instead, we use public RSS feeds and APIs, or request permission where public feeds do not exist. Thank you for your patience! <a href="https://github.com/JLib271/humeta-library/issues/new?template=instrument_submission.yml" style="color:#014704;font-weight:600">Suggest a resource</a>.</div></div>
 <header class="top"><div class="wrap">
 <a class="brand" href="{root}">HuMeta Library</a>
-<nav aria-label="Library sections"><a href="{root}#instrument">Instruments</a> <a href="{root}#theory">Theories and lenses</a> <a href="{root}#construct">Constructs</a> <a href="{root}studies/">Studies</a> <a href="{root}datasets/">Datasets</a> <a href="{root}compare/">Compare instruments</a> <a href="{root}reference/">Scales and variables</a> <a href="{root}about/">About</a> <a class="navbtn" href="{root}recommend/">Recommend an instrument</a></nav>
+<nav aria-label="Library sections"><a href="{root}#instrument">Instruments</a> <a href="{root}#theory">Theories and lenses</a> <a href="{root}#construct">Constructs</a> <a href="{root}studies/">Studies</a> <a href="{root}datasets/">Datasets</a> <a href="{root}compare/">Compare instruments</a> <a href="{root}reference/">Scales and variables</a> <a href="{root}about/">About</a> <a href="{root}contributors/">Contributors</a> <a class="navbtn" href="{root}recommend/">Recommend an instrument</a></nav>
 </div></header>
 <div class="wrap top-join">{self.join_box("top")}</div>
 <main id="main" class="wrap">
@@ -1151,6 +1156,73 @@ class Site:
         self.write_page("reference/", "Response scales and standard variables", "\n".join(parts))
 
     # ---------- about
+    # ---------- contributors
+    def person_anchor(self, person: dict) -> str:
+        return "p-" + slug(person["orcid"] or person["name"])
+
+    def credit_note(self, page: str, root: str) -> str:
+        """"Recommended by" and "Corrections suggested by" lines for a record page."""
+        found = self.credits_by_page.get(page) if page else None
+        if not found:
+            return ""
+        lines: dict[str, list[str]] = {}
+        for kind, person in found:
+            label = "Corrections suggested by" if kind == "correction" else (
+                "Reviewed by" if kind == "reviewed" else "Recommended by" if kind in ("instrument", "framework") else "With help from")
+            link = f'<a href="{root}contributors/#{self.person_anchor(person)}">{h(person["name"])}</a>'
+            if link not in lines.setdefault(label, []):
+                lines[label].append(link)
+        return "".join(f'<p class="note credit"><strong>{h(label)}:</strong> {", ".join(names)}</p>'
+                       for label, names in lines.items())
+
+    def contributors_page(self) -> None:
+        root = "../"
+        counts: dict[str, int] = {}
+        for p in self.people:
+            for c in p["contributions"]:
+                counts[c["type"]] = counts.get(c["type"], 0) + 1
+        parts = ['<h1>Contributors</h1>',
+                 '<p class="lead">HuMeta is built by the people who use it. Everyone here recommended an instrument or theory, '
+                 'suggested a correction, reviewed a record, or tested the HuMeta Portal and reported a problem that was then '
+                 'fixed, and agreed to be listed.</p>']
+        if counts:
+            parts.append("<ul>" + "".join(f"<li>{h(contributors.TYPES[k])}: {n}</li>"
+                                          for k, n in sorted(counts.items(), key=lambda kv: -kv[1])) + "</ul>")
+            items = []
+            for p in self.people:
+                orcid = (f' <a class="orcid" href="https://orcid.org/{h(p["orcid"])}" rel="noopener">ORCID {h(p["orcid"])}</a>'
+                         if p["orcid"] else "")
+                work = []
+                for c in p["contributions"]:
+                    what = h(c["what"]) if c["what"] else ""
+                    if c["record"] and what:
+                        what = f'<a href="{root}{h(c["record"])}">{what}</a>'
+                    elif c["link"] and what:
+                        what = f'<a href="{h(c["link"])}" rel="noopener">{what}</a>'
+                    when = f' <span class="note">({h(c["date"])})</span>' if c["date"] else ""
+                    work.append(f"<li>{h(contributors.TYPES[c['type']])}{': ' + what if what else ''}{when}</li>")
+                items.append(f'<li id="{self.person_anchor(p)}"><strong>{h(p["name"])}</strong>{orcid}<ul>{"".join(work)}</ul></li>')
+            parts.append(f"<h2>People ({len(self.people)})</h2><ul class=\"contributors\">" + "".join(items) + "</ul>")
+        else:
+            parts.append('<p>No one is listed yet. Be the first: recommend something, suggest a correction, or send feedback '
+                         'from the HuMeta Portal.</p>')
+        parts += ['<h2>How to be listed</h2><ul>'
+                  f'<li><strong>Recommend</strong> an instrument or theory, or <strong>suggest a correction</strong>, from the '
+                  f'<a href="{root}recommend/">Recommend</a> page or the HuMeta Portal. You are credited when it is added.</li>'
+                  '<li><strong>Send feedback</strong> from the HuMeta Portal. You are credited when your feedback leads to a fix.</li>'
+                  '<li><strong>Review a record</strong>, test the portal in a workshop, or help another way: maintainers add you '
+                  'with your agreement.</li></ul>'
+                  '<p>No GitHub account is needed. The portal asks whether to list you, and the box starts ticked; untick it, '
+                  'and your contribution still counts but your name is not shown. Your name and ORCID iD (if you give one) are '
+                  'public on this page and in the record of the suggestion. To be removed or to change how you are listed, '
+                  f'{ext(REPO_URL + "/issues/new", "open an issue")} or write to the maintainers.</p>',
+                  f'<p class="dl">Download: <a href="{root}data/contributors.json">Contributors (JSON)</a></p>']
+        self.write_page("contributors/", "Contributors", "\n".join(parts),
+                        "People who recommended, corrected, reviewed, or tested HuMeta.")
+        (self.out / "data").mkdir(parents=True, exist_ok=True)
+        (self.out / "data" / "contributors.json").write_text(
+            json.dumps({"contributors": self.people}, ensure_ascii=False, indent=2), encoding="utf-8")
+
     def about_page(self) -> None:
         root = "../"
         n = len(self.lib.instruments), len(self.lib.frameworks), len(self.lib.constructs)
@@ -1178,7 +1250,8 @@ class Site:
                  f'<a href="{root}data/constructs.csv">constructs</a>, <a href="{root}data/evidence.csv">evidence</a>. '
                  f'The record format is published as JSON Schemas in the {ext(REPO_URL + "/tree/main/schema", "library schema folder")}.</p>',
                  f'<h2>Contribute</h2><p><a href="{root}recommend/">Recommend an instrument</a> that is missing, or use the '
-                 '"Suggest a correction" link at the bottom of any record. Suggestions are reviewed before they are added.</p>',
+                 '"Suggest a correction" link at the bottom of any record. Suggestions are reviewed before they are added. '
+                 f'Everyone who helps can be credited, with or without a GitHub account: see <a href="{root}contributors/">Contributors</a>.</p>',
                  f'<h2>Cite</h2><p>HuMeta Instrument Library, HuMeta Portal. {h(LIBRARY_SITE_URL)} (accessed {self.today}).</p>']
         self.write_page("about/", "About the HuMeta Library", "\n".join(parts))
 
@@ -1268,7 +1341,7 @@ class Site:
         return f'<div class="tbl {cls}"><table><thead><tr>{head}</tr></thead><tbody>{body}</tbody></table></div>'
 
     def record_footer(self, what: str, data_path: str, root: str, extra: str = "", name: str = "", page: str = "") -> str:
-        return (f'<p class="dl">Download: <a href="{root}{data_path}">This {h(what.split()[0])} data (JSON)</a>{extra}</p>'
+        return (self.credit_note(page, root) + f'<p class="dl">Download: <a href="{root}{data_path}">This {h(what.split()[0])} data (JSON)</a>{extra}</p>'
                 + self.recommend_note(what, name, page))
 
     # ---------- data
@@ -1473,6 +1546,7 @@ class Site:
         self.recommend_page()
         self.reference_page()
         self.about_page()
+        self.contributors_page()
         self.home_page(self.index_records())
         self.write_page("404.html", "Page not found",
                         '<h1>Page not found</h1><p>That record may have been renamed. '
@@ -1484,6 +1558,35 @@ class Site:
             f'<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">{urls}</urlset>',
             encoding="utf-8")
         (self.out / "robots.txt").write_text(f"User-agent: *\nAllow: /\nSitemap: {LIBRARY_SITE_URL}sitemap.xml\n", encoding="utf-8")
+
+
+def gather_people(lib: Library, library: Path, portal_credits: Path | None) -> list[dict]:
+    """Everyone credited, from merged suggestions, the portal's credits, and contributors.json."""
+    names = {}
+    for iid, inst in lib.instruments.items():
+        for n in (inst.get("name"), inst.get("acronym")):
+            if n:
+                names[("instrument", n.strip().lower())] = Site.url("instruments", iid)
+    for fid, fw in lib.frameworks.items():
+        if fw.get("label"):
+            names[("framework", fw["label"].strip().lower())] = Site.url("frameworks", fid)
+
+    def record_for(kind: str, data: dict) -> str:
+        if kind == "correction":
+            target = {"instrument": "instruments", "framework": "frameworks", "construct": "constructs"}.get(data.get("target_kind", ""))
+            return Site.url(target, data["target_id"]) if target and data.get("target_id") else ""
+        for n in (data.get("name"), data.get("acronym")):
+            if n and (kind, n.strip().lower()) in names:
+                return names[(kind, n.strip().lower())]
+        return ""
+
+    manual = contributors.from_manual(library)
+    for c in manual:  # contributors.json names a record as "instruments/gci"
+        if c["record"] and "/" in c["record"].strip("/"):
+            kind, rid = c["record"].strip("/").split("/", 1)
+            c["record"] = Site.url(kind, rid)
+    return contributors.merge(contributors.from_suggestions(library, record_for)
+                              + contributors.from_portal(portal_credits) + manual)
 
 
 def humeta_labels() -> dict[str, dict[str, str]]:
@@ -1500,10 +1603,14 @@ def main(argv: list[str] | None = None) -> int:
                     help="dataset index from scripts/fetch_datasets.py (default: _datasets.json, if present)")
     ap.add_argument("--studies", type=Path, default=REPO / "_studies.json",
                     help="study index from scripts/fetch_datasets.py --kind studies (default: _studies.json, if present)")
+    ap.add_argument("--portal-credits", type=Path, default=REPO / "_portal_credits.json",
+                    help="the HuMeta Portal's credits from scripts/fetch_contributions.py (default: _portal_credits.json, if present)")
     args = ap.parse_args(argv)
     datasets = json.loads(args.datasets.read_text(encoding="utf-8")) if args.datasets.is_file() else None
     studies = json.loads(args.studies.read_text(encoding="utf-8")) if args.studies.is_file() else None
-    site = Site(Library.load(args.library), args.out, humeta_labels(), datasets, studies)
+    lib = Library.load(args.library)
+    site = Site(lib, args.out, humeta_labels(), datasets, studies,
+                people=gather_people(lib, args.library, args.portal_credits))
     site.build()
     print(f"Built {len(site.pages)} pages in {args.out}")
     return 0
