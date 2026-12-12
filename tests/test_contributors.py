@@ -1,0 +1,115 @@
+# Copyright (C) 2026 Julie C. Libarkin
+# SPDX-License-Identifier: AGPL-3.0-or-later
+"""Contributors are credited only when they agreed, merged by person, and shown on the website."""
+
+from __future__ import annotations
+
+import json
+import shutil
+import sys
+from pathlib import Path
+
+import jsonschema
+
+ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / "scripts"))
+
+import build_site as B  # noqa: E402  (also puts the HuMeta Portal's code on the path)
+import contributors as C  # noqa: E402
+import fetch_contributions as F  # noqa: E402
+
+ORCID = "0000-0002-1825-0097"  # ORCID's own example iD
+
+
+def library_copy(tmp_path: Path) -> Path:
+    lib = tmp_path / "lib"
+    shutil.copytree(ROOT, lib, ignore=shutil.ignore_patterns(".git", "_site", ".humeta", "__pycache__", "_*.json"))
+    return lib
+
+
+def suggestion(lib: Path, folder: str, name: str, data: dict) -> None:
+    (lib / "suggestions" / folder).mkdir(parents=True, exist_ok=True)
+    (lib / "suggestions" / folder / name).write_text(json.dumps(data), encoding="utf-8")
+
+
+def test_contributors_file_follows_its_schema():
+    schema = json.loads((ROOT / "schema" / "contributors.schema.json").read_text(encoding="utf-8"))
+    jsonschema.validate(json.loads((ROOT / "contributors.json").read_text(encoding="utf-8")), schema)
+
+
+def test_only_listed_credits_count(tmp_path):
+    suggestion(tmp_path, "instruments", "a.json", {"name": "Some Survey", "submitted_at_utc": "2026-12-01T10:00:00Z",
+                                                   "credit": {"listed": True, "name": "Ana Ruiz", "orcid": ORCID}})
+    suggestion(tmp_path, "instruments", "b.json", {"name": "Other Survey", "credit": {"listed": False}})
+    suggestion(tmp_path, "frameworks", "c.json", {"name": "No Credit Theory"})
+    found = C.from_suggestions(tmp_path)
+    assert [(c["name"], c["type"], c["date"], c["orcid"]) for c in found] == [("Ana Ruiz", "instrument", "2026-12", ORCID)]
+
+
+def test_people_merge_by_orcid_and_name():
+    items = [C.contribution("Ana Ruiz", "https://orcid.org/" + ORCID, "instrument", "A", "2026-10"),
+             C.contribution("Ana  Ruiz", "", "feedback", "Feedback on Design", "2026-12"),
+             C.contribution("Ben Ode", "not an iD", "correction", "B", "2026-11")]
+    people = C.merge(items)
+    assert [p["name"] for p in people] == ["Ben Ode", "Ana Ruiz"]  # by surname
+    ana = people[1]
+    assert ana["orcid"] == ORCID and [c["type"] for c in ana["contributions"]] == ["feedback", "instrument"]
+    assert people[0]["orcid"] == ""  # not an ORCID iD, so dropped
+
+
+def test_feedback_is_credited_only_once_fixed():
+    body = 'Feedback text\n\n**Credit:** list Ana Ruiz\n<!-- humeta-credit {"name": "Ana Ruiz", "orcid": "%s"} -->' % ORCID
+    base = {"labels": [{"name": "feedback"}], "body": body, "title": "[Design] the button", "closed_at": "2026-12-05T00:00:00Z",
+            "html_url": "https://github.com/stemedplus/humeta/issues/1"}
+    fixed = dict(base, state="closed", state_reason="completed")
+    not_planned = dict(base, state="closed", state_reason="not_planned")
+    still_open = dict(base, state="open", state_reason=None)
+    no_marker = dict(fixed, body="Feedback text")
+    credits = F.feedback_credits([fixed, not_planned, still_open, no_marker])
+    assert credits == [{"name": "Ana Ruiz", "orcid": ORCID, "type": "feedback", "what": "Feedback on Design",
+                        "date": "2026-12", "link": "https://github.com/stemedplus/humeta/issues/1"}]
+
+
+def test_analysis_credits_need_listing():
+    files = [("u1", {"name": "Rasch", "credit": {"listed": True, "name": "Cy Lee"}}),
+             ("u2", {"name": "IRT", "credit": {"listed": False}})]
+    assert [c["name"] for c in F.analysis_credits(files)] == ["Cy Lee"]
+
+
+def test_site_lists_contributors_and_credits_records(tmp_path):
+    lib = library_copy(tmp_path)
+    library = B.Library.load(lib)
+    iid, inst = next(iter(library.instruments.items()))
+    suggestion(lib, "instruments", "x.json", {"name": inst["name"], "submitted_at_utc": "2026-11-02T00:00:00Z",
+                                              "credit": {"listed": True, "name": "Ana Ruiz", "orcid": ORCID}})
+    suggestion(lib, "corrections", "y.json", {"target_kind": "instrument", "target_id": iid, "change": "fix",
+                                              "submitted_at_utc": "2026-12-02T00:00:00Z",
+                                              "credit": {"listed": True, "name": "Ben Ode"}})
+    portal = tmp_path / "_portal_credits.json"
+    portal.write_text(json.dumps([{"name": "Ana Ruiz", "orcid": ORCID, "type": "feedback", "what": "Feedback on Design",
+                                   "date": "2026-12", "link": "https://github.com/stemedplus/humeta/issues/1"}]), encoding="utf-8")
+    manual = json.loads((lib / "contributors.json").read_text(encoding="utf-8"))
+    manual["contributors"] = [{"name": "Dee Kay", "contributions": [{"type": "reviewed", "record": f"instruments/{iid}",
+                                                                     "what": inst["name"], "date": "2026-12"}]}]
+    (lib / "contributors.json").write_text(json.dumps(manual), encoding="utf-8")
+
+    out = tmp_path / "_site"
+    assert B.main(["--out", str(out), "--library", str(lib), "--portal-credits", str(portal)]) == 0
+    page = (out / "contributors" / "index.html").read_text(encoding="utf-8")
+    for text in ("Ana Ruiz", "Ben Ode", "Dee Kay", f"https://orcid.org/{ORCID}", "People (3)",
+                 "Tested the portal and reported a problem that was fixed"):
+        assert text in page
+    record = (out / B.Site.url("instruments", iid) / "index.html").read_text(encoding="utf-8")
+    assert "Recommended by:</strong>" in record and "Corrections suggested by:</strong>" in record
+    assert "Reviewed by:</strong>" in record and "contributors/#p-" in record
+    data = json.loads((out / "data" / "contributors.json").read_text(encoding="utf-8"))
+    assert len(data["contributors"]) == 3
+    assert 'href="../contributors/"' in (out / "about" / "index.html").read_text(encoding="utf-8")
+
+
+def test_empty_page_says_how_to_be_listed(tmp_path):
+    out = tmp_path / "_site"
+    lib = library_copy(tmp_path)
+    B.main(["--out", str(out), "--library", str(lib), "--portal-credits", str(tmp_path / "none.json")])
+    page = (out / "contributors" / "index.html").read_text(encoding="utf-8")
+    assert "No one is listed yet" in page and "How to be listed" in page and "No GitHub account is needed" in page

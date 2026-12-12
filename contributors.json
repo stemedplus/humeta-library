@@ -1,0 +1,5 @@
+{
+  "$schema": "schema/contributors.schema.json",
+  "about": "People who helped outside the portal (reviews, workshops, drafting), listed with their agreement. Recommendations, corrections and feedback from the HuMeta Portal are credited automatically and need no entry here. A record is named as instruments/<id>, frameworks/<id> or constructs/<id>.",
+  "contributors": []
+}
