@@ -69,6 +69,8 @@ from oem.vocab import PORTAL_URL  # noqa: E402
 #: This website's address
 LIBRARY_SITE_URL = "https://stemedplus.github.io/humeta-library/"
 ASSETS = REPO / "site" / "assets"
+#: Anonymous, cookie-free page counts (HuMeta's GoatCounter site; the app counts there too, under /app/)
+GOATCOUNTER = "https://humeta.goatcounter.com/count"
 REPO_URL = "https://github.com/stemedplus/humeta-library"
 #: The library's own files, as published in data/library.tar.gz for the HuMeta Portal
 DATA_DIRS = ("instruments", "items", "evidence", "schema")
@@ -277,7 +279,7 @@ class Site:
 {body}
 </main>
 <footer><div class="wrap">
-<p>Library records are licensed <a href="{REPO_URL}/blob/main/LICENSE.md">CC BY-SA 4.0</a>; item text carries the license shown on each instrument. Built {self.today} from the <a href="{REPO_URL}">humeta-library repository</a>.</p>
+<p>Library records are licensed <a href="{REPO_URL}/blob/main/LICENSE.md">CC BY-SA 4.0</a>; item text carries the license shown on each instrument. Built {self.today} from the <a href="{REPO_URL}">humeta-library repository</a>. Visits are counted anonymously with {ext("https://www.goatcounter.com/help/privacy", "GoatCounter")}: no cookies, no personal data.</p>
 {self.join_box("bottom")}
 <h2><a href="{COMMONS_URL}">More from STEMEd+ Commons</a></h2>
 <ul>
@@ -292,6 +294,7 @@ class Site:
 </ul>
 </div></footer>
 <script src="{root}assets/site.js"></script>
+<script data-goatcounter="{GOATCOUNTER}" async src="https://gc.zgo.at/count.js"></script>
 <footer class="sp-footer"><div class="sp-fin"><p><strong>This site is part of <a href="https://stemedplus.org/">STEMEd+ Commons</a>, a Commons within <a href="https://hcommons.org/">Knowledge Commons</a>. STEMEd+ Commons brings together STEM+ education communities to collectively build research insights and teaching innovations across disciplines. As an open access platform, STEMEd+ Commons helps ensure STEM+ education research and practice is accessible for all people, in all communities. This material is based upon work supported by the National Science Foundation under grants </strong><a href="https://www.nsf.gov/awardsearch/show-award/?AWD_ID=2226271">OAC-2226271</a><strong>, </strong><a href="https://www.nsf.gov/awardsearch/show-award/?AWD_ID=2321946">DRL-2321946</a><strong>, </strong><a href="https://www.nsf.gov/awardsearch/show-award/?AWD_ID=2531819">OAC-2531819</a> and by Michigan State University through the <a href="https://research.msu.edu/find-funding/msu-funding-opportunities/jenison-support">Jenison Fund</a>.</p></div></footer>
 </body>
 </html>

@@ -313,3 +313,10 @@ def test_variable_page_script_matches_the_portal(tmp_path):
     assert [d["id"] for d in js["req"]["datasets"]] == [d["id"] for d in py["datasets"]]
     assert js["csv"].replace("\r\n", "\n") == CAT.request_csv(py).replace("\r\n", "\n")
     assert js["r"] == CAT.request_r_script(py) and js["md"] == CAT.request_markdown(py)
+
+
+def test_every_page_counts_visits_anonymously(tmp_path):
+    out = tmp_path / "site"
+    B.main(["--out", str(out)])
+    page = (out / "index.html").read_text(encoding="utf-8")
+    assert 'data-goatcounter="https://humeta.goatcounter.com/count"' in page and "no cookies" in page
