@@ -131,3 +131,20 @@ def test_dataset_carries_the_study_doi_from_its_profile(monkeypatch):
 def test_offline_studies_reuse_the_published_study_index():
     published = {"format": "humeta-study-index", "studies": [{"id": "old"}]}
     assert F.build_index(fetch=fake([], fail=True, published=published, slug="stemedplus-studies"), kind="studies") == published
+
+
+def test_reads_the_data_dictionary_of_public_deposits_only():
+    texts = []
+
+    def fetch_text(url):
+        texts.append(url)
+        return "column,original_header,humeta_variable\nA,ID,participant_id\n"
+
+    files = ("data.csv", "data-dictionary.csv", "humeta.json")
+    index = F.build_index(fetch=fake([record("aaaaa-11111", files=files),
+                                      record("bbbbb-22222", files=files, files_public=False)]), fetch_text=fetch_text)
+    open_, closed = index["datasets"]
+    assert open_["metadata_file"] == "data-dictionary.csv" and "participant_id" in open_["metadata_csv"]
+    assert open_["files"] == ["data-dictionary.csv", "data.csv", "humeta.json"]
+    assert open_["humeta_constructs"] == [{"construct_id": "conceptual_understanding", "instrument_id": "gci"}]
+    assert closed["metadata_csv"] == "" and texts == [f"{API}/records/aaaaa-11111/files/data-dictionary.csv/content"]

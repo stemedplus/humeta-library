@@ -104,3 +104,8 @@ header nav a.navbtn { font-weight: 600; }
 .join { background: var(--soft); border: 1px solid var(--softline, #c9dcea); border-radius: 8px; padding: 10px 14px; margin-bottom: 14px; color: var(--ink); }
 .join p { margin: 4px 0; }
 .top-join .join { margin: 16px 0 0; font-size: .93rem; }
+
+/* Find variables */
+.warnbox { background: var(--warnbg); color: var(--warn); padding: 8px 12px; border-radius: 6px; }
+#vtable td { font-size: .85rem; }
+#vrequest { border: 1px solid var(--line); border-radius: 10px; padding: 4px 18px 10px; margin: 14px 0; }

@@ -240,3 +240,76 @@ def test_instruments_feed(site):
 
 def test_site_address_is_the_live_one():
     assert B.LIBRARY_SITE_URL == "https://stemedplus.github.io/humeta-library/"
+
+
+DICTIONARY = ("column,original_header,humeta_variable,label,construct,type,values,item_wording,sensitivity,notes\n"
+              "A,ID,participant_id,Study participant ID,Standard variable,identifier,,,quasi_identifier,\n"
+              "B,SB_1,sb_fit,I feel I fit in,Belonging,ordinal,1 = No; 2 = Somewhat; 3 = Yes; 4 = Very,I feel I fit in.,none,\n"
+              "C,Age,age_years,Age in years,Standard variable,numeric,,,quasi_identifier,\n")
+
+
+def catalog_index():
+    base = {"creators": ["Researcher, A."], "date": "2026-01-01", "licenses": ["CC BY 4.0"], "instruments": [],
+            "versions": [], "constructs": ["sense_of_belonging"], "frameworks": [], "keywords": [], "related": []}
+    return {"format": "humeta-dataset-index", "fetched": "2026-12-12", "datasets": [
+        {**base, "id": "vvvvv-00001", "doi": "10.17613/vvvvv-00001", "url": "https://doi.org/10.17613/vvvvv-00001",
+         "title": "Belonging survey A", "files_public": True, "files": ["data.csv", "data-dictionary.csv"],
+         "metadata_file": "data-dictionary.csv", "metadata_csv": DICTIONARY,
+         "humeta_constructs": [{"label": "Belonging", "construct_id": "sense_of_belonging",
+                                "instrument_id": "math-sense-of-belonging"}]},
+        {**base, "id": "vvvvv-00002", "doi": "10.17613/vvvvv-00002", "url": "https://doi.org/10.17613/vvvvv-00002",
+         "title": "Belonging survey B (documentation)", "files_public": True, "files": ["data-dictionary.csv", "README.md"],
+         "related": ["10.17613/vvvvv-00003"], "metadata_file": "data-dictionary.csv",
+         "metadata_csv": DICTIONARY.replace("1 = No; 2 = Somewhat; 3 = Yes; 4 = Very", "1 = No; 2 = Yes"),
+         "humeta_constructs": [{"label": "Belonging", "construct_id": "sense_of_belonging"}]},
+        {**base, "id": "vvvvv-00003", "doi": "10.17613/vvvvv-00003", "url": "https://doi.org/10.17613/vvvvv-00003",
+         "title": "Belonging survey B (data)", "files_public": False, "files": [], "metadata_csv": ""},
+    ]}
+
+
+def test_variable_catalog_page_and_data(tmp_path):
+    src = tmp_path / "datasets.json"
+    src.write_text(json.dumps(catalog_index()), encoding="utf-8")
+    out = tmp_path / "site"
+    B.main(["--out", str(out), "--datasets", str(src)])
+    cat = json.loads((out / "data" / "variables.json").read_text(encoding="utf-8"))
+    assert cat["format"] == "humeta-variable-catalog" and len(cat["variables"]) == 6
+    assert cat["datasets"]["vvvvv-00002"]["access"] == "request"
+    assert cat["datasets"]["vvvvv-00002"]["data_doi"] == "10.17613/vvvvv-00003"
+    published = (out / "data" / "datasets.json").read_text(encoding="utf-8")
+    assert "metadata_csv" not in published  # the dictionary's text isn't republished
+    page = (out / "variables" / "index.html").read_text(encoding="utf-8")
+    assert 'id="variables-app"' in page and "../assets/variables.js" in page and "6 variables from 2 datasets" in page
+    assert (out / "assets" / "variables.js").exists()
+    belonging = (out / "constructs" / "sense-of-belonging" / "index.html").read_text(encoding="utf-8")
+    assert "variables/?construct=sense_of_belonging" in belonging
+    assert 'href="../variables/"' in (out / "datasets" / "index.html").read_text(encoding="utf-8")
+
+
+def test_variable_page_script_matches_the_portal(tmp_path):
+    """The page's JavaScript makes the same request list as oem/catalog.py."""
+    import shutil
+    import subprocess
+    if not shutil.which("node"):
+        pytest.skip("node not installed")
+    from oem import catalog as CAT
+    from oem.library import Library
+    src = tmp_path / "datasets.json"
+    src.write_text(json.dumps(catalog_index()), encoding="utf-8")
+    out = tmp_path / "site"
+    B.main(["--out", str(out), "--datasets", str(src)])
+    cat = json.loads((out / "data" / "variables.json").read_text(encoding="utf-8"))
+    lib = Library.load()
+    keys = [CAT.variable_key(v) for v in CAT.search(cat, construct_id="sense_of_belonging")]
+    labels = {"constructs": {c: lib.constructs[c]["label"] for c in lib.constructs},
+              "instruments": {i: inst.get("name", i) for i, inst in lib.instruments.items()}}
+    py = CAT.request_list(cat, keys, lib)
+    script = (f"const C = require({json.dumps(str(out / 'assets' / 'variables.js'))});"
+              f"const cat = {json.dumps(cat)}; const req = C.requestList(cat, {json.dumps(keys)}, {json.dumps(labels)});"
+              "process.stdout.write(JSON.stringify({req: req, csv: C.requestCsv(req), r: C.requestR(req), md: C.requestMarkdown(req)}));")
+    js = json.loads(subprocess.run(["node", "-e", script], capture_output=True, text=True, check=True).stdout)
+    assert js["req"]["comparability"] == py["comparability"] and len(py["comparability"]) == 2
+    assert "Sense of Belonging to Math Scale" in py["comparability"][0]
+    assert [d["id"] for d in js["req"]["datasets"]] == [d["id"] for d in py["datasets"]]
+    assert js["csv"].replace("\r\n", "\n") == CAT.request_csv(py).replace("\r\n", "\n")
+    assert js["r"] == CAT.request_r_script(py) and js["md"] == CAT.request_markdown(py)

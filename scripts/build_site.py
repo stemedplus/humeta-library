@@ -60,6 +60,7 @@ def find_humeta() -> Path:
 HUMETA = find_humeta()
 sys.path.insert(0, str(HUMETA))
 
+from oem import catalog as CAT  # noqa: E402
 from oem import evidence as EV  # noqa: E402
 from oem import instrument_metadata as IM  # noqa: E402
 from oem.library import Library  # noqa: E402
@@ -213,8 +214,17 @@ class Site:
         #: The dataset index from scripts/fetch_datasets.py (empty if none was fetched)
         self.dataset_index = datasets or {"format": "humeta-dataset-index", "datasets": []}
         self.datasets: list[dict] = list(self.dataset_index.get("datasets") or [])
+        # Each deposit's data dictionary or codebook (read by fetch_datasets.py) becomes its variables; the text itself
+        # is not published. Then every deposit's variables make the variable catalog (metadata only; oem/catalog.py).
+        for ds in self.datasets:
+            text = ds.pop("metadata_csv", None)
+            if text is not None:
+                ds["variables"] = CAT.read_metadata_csv(text)
+        self.catalog = CAT.build_catalog(self.dataset_index, lib)
         #: The study index from scripts/fetch_datasets.py --kind studies (empty if none was fetched)
         self.study_index = studies or {"format": "humeta-study-index", "studies": []}
+        for st in self.study_index.get("studies") or []:
+            st.pop("metadata_csv", None)
         self.studies: list[dict] = list(self.study_index.get("studies") or [])
         from oem import profile as P
         self.profile = P.load()
@@ -260,7 +270,7 @@ class Site:
 <div class="sp-notice" role="note" style="background:#fff7dc;border-bottom:1px solid #e8d9a0;color:#33301f;font:15px/1.5 system-ui,-apple-system,'Segoe UI',Roboto,sans-serif"><div style="max-width:1100px;margin:0 auto;padding:10px 20px"><strong>Under construction.</strong> These resources are currently being built out. We do not scrape the web; instead, we use public RSS feeds and APIs, or request permission where public feeds do not exist. Thank you for your patience! <a href="https://github.com/stemedplus/humeta-library/issues/new?template=instrument_submission.yml" style="color:#014704;font-weight:600">Suggest a resource</a>.</div></div>
 <header class="top"><div class="wrap">
 <a class="brand" href="{root}">HuMeta Library</a>
-<nav aria-label="Library sections"><a href="{root}#instrument">Instruments</a> <a href="{root}#theory">Theories and lenses</a> <a href="{root}#construct">Constructs</a> <a href="{root}studies/">Studies</a> <a href="{root}datasets/">Datasets</a> <a href="{root}compare/">Compare instruments</a> <a href="{root}reference/">Scales and variables</a> <a href="{root}about/">About</a> <a href="{root}contributors/">Contributors</a> <a class="navbtn" href="{root}recommend/">Recommend an instrument</a></nav>
+<nav aria-label="Library sections"><a href="{root}#instrument">Instruments</a> <a href="{root}#theory">Theories and lenses</a> <a href="{root}#construct">Constructs</a> <a href="{root}studies/">Studies</a> <a href="{root}datasets/">Datasets</a> <a href="{root}variables/">Find variables</a> <a href="{root}compare/">Compare instruments</a> <a href="{root}reference/">Scales and variables</a> <a href="{root}about/">About</a> <a href="{root}contributors/">Contributors</a> <a class="navbtn" href="{root}recommend/">Recommend an instrument</a></nav>
 </div></header>
 <div class="wrap top-join">{self.join_box("top")}</div>
 <main id="main" class="wrap">
@@ -904,6 +914,10 @@ class Site:
             parts.append("<p>No theories in the library are linked to this construct yet.</p>")
         parts.append(self.studies_section(self.studies_with("constructs", cid), root, "this construct"))
         parts.append(self.datasets_section(self.datasets_with("constructs", cid), root, "this construct"))
+        n_vars = sum(1 for v in self.catalog["variables"] if v["construct_id"] == cid)
+        if n_vars:
+            parts.append(f'<p><a class="btn secondary" href="{root}variables/?construct={h(cid)}">Find its {n_vars} '
+                         f'variable{"s" if n_vars != 1 else ""} across datasets</a></p>')
         parts.append(self.record_footer("construct", "data/constructs.json", root, name=c["label"],
                                          page=self.url("constructs", cid)))
         self.write_page(self.url("constructs", cid), c["label"], "\n".join(parts), c.get("definition", ""))
@@ -947,6 +961,10 @@ class Site:
         if ds.get("description"):
             parts.append(f'<p class="lead">{h(ds["description"])}</p>')
         parts.append(f'<p class="cta"><a class="btn" href="{h(ds["url"])}">Get the data from the STEMEd+ Library</a></p>')
+        if ds.get("variables"):
+            parts.append(f'<p class="note">{len(ds["variables"])} variables described in its '
+                         f'<code>{h(ds.get("metadata_file") or "data dictionary")}</code>; '
+                         f'<a href="{root}variables/">find them with other studies\' variables</a>.</p>')
         study = self.study_of(ds)
         if study:
             parts.append(f'<p class="note">From the registered study <a href="{root}{self.url("studies", study["id"])}">'
@@ -1007,7 +1025,7 @@ class Site:
 <h2 id="add">How to add a dataset</h2>
 <ol>
 <li><strong>Describe your study in the {ext(PORTAL_URL or REPO_URL, "HuMeta Portal")}</strong> (Modules 1 to 3), including the instruments and constructs you used, and <a href="../studies/#add">register it</a> to give the study its own DOI. Then download your <strong>HuMeta profile</strong> (<code>humeta.json</code>) from Module 4; it carries the study's DOI, so the dataset is listed under its study.</li>
-<li><strong>{ext(DATA_DEPOSIT_URL, "Deposit in the STEMEd+ Commons Library's Data collection")}</strong> (free; sign in with Google, ORCID, GitHub, or your institution). Upload your data files and <code>humeta.json</code>.</li>
+<li><strong>{ext(DATA_DEPOSIT_URL, "Deposit in the STEMEd+ Commons Library's Data collection")}</strong> (free; sign in with Google, ORCID, GitHub, or your institution). Upload your data files, <code>humeta.json</code>, and your data dictionary or <code>codebook.csv</code>, so each variable appears in <a href="../variables/">Find variables</a>. Restricted data? Put those description files in a second, public record linked to the data under Related works (Knowledge Commons restricts all of a record's files together).</li>
 <li><strong>Add the HuMeta keywords</strong> the portal gives you, such as <code>humeta:instrument:gci</code> or <code>humeta:construct:self_efficacy</code>. If your files are restricted, the keywords are how your deposit gets linked, because <code>humeta.json</code> can't be read.</li>
 </ol>
 <p class="note">Share only data your consent forms and ethics approvals allow, de-identified. Your deposit appears here within a day.</p>
@@ -1025,6 +1043,41 @@ class Site:
 }})();
 </script>"""
         self.write_page("datasets/", "Datasets", body, "Research datasets in the STEMEd+ Library, linked to the instruments and constructs they used.")
+
+    # ---------- the variable catalog (metadata only)
+    def variables_page(self) -> None:
+        cat = self.catalog
+        labels = {"constructs": {c: self.lib.constructs[c]["label"] for c in self.lib.constructs},
+                  "instruments": {i: inst.get("name", i) for i, inst in self.lib.instruments.items()}}
+        n_ds = len(cat["datasets"])
+        labels_json = json.dumps(labels, ensure_ascii=False).replace("</", "<\\/")
+        body = f"""<h1>Find variables across studies</h1>
+<p class="lead">Every variable described in the {ext(DATA_COLLECTION_URL, "STEMEd+ Data collection")}, in one catalog. Pick the variables you want, by construct, instrument, or wording, and get a <strong>data request list</strong>: which datasets to get, where, which columns to take from each, how to cite them, and where the studies aren't directly comparable.</p>
+<p class="note">Descriptions only: the data stay in the STEMEd+ Commons Library, open or on request as each depositor chose. {len(cat["variables"])} variables from {n_ds} dataset{"s" if n_ds != 1 else ""}{f" (checked {h(cat['fetched'])})" if cat.get("fetched") else ""}. Item wording appears only for a study's own items, or where the instrument's license allows it.</p>
+<div id="variables-app" data-src="../data/variables.json">
+<form class="controls" role="search" onsubmit="return false">
+<div class="search"><label for="vq">Search names, labels, wording</label><input id="vq" type="search" autocomplete="off" placeholder="belonging, age, fit in…"></div>
+<div><label for="vc">Construct</label><select id="vc"><option value="">Any</option></select></div>
+<div><label for="vi">Instrument</label><select id="vi"><option value="">Any</option></select></div>
+</form>
+<p><label style="display:inline-flex;gap:8px;align-items:center;font-weight:400"><input type="checkbox" id="vs" checked style="width:auto"> Also show demographic and standard variables (age, race and ethnicity, …) from the same datasets</label></p>
+<p><strong id="vcount">Loading…</strong> · <button type="button" id="vall">Pick all shown</button> <button type="button" id="vnone">Clear picks</button></p>
+<p id="vempty" hidden>No deposited dataset has a HuMeta data dictionary or codebook yet. Describe yours in the {ext(PORTAL_URL or REPO_URL, "HuMeta Portal")} (Module 7 for data you already have), deposit the files, and your variables appear here within a day.</p>
+<section id="vrequest" class="card" hidden><h2 id="vreqtitle">Your data request</h2><div id="vreqbody"></div>
+<p><button type="button" class="btn" id="vcsv">Download the request list (.csv)</button> <button type="button" class="btn secondary" id="vmd">Instructions (.md)</button> <button type="button" class="btn secondary" id="vr">R script to combine</button></p>
+<p class="note">Use each dataset only as its license and the participants' consent allow.</p></section>
+<div style="overflow-x:auto"><table id="vtable"><thead><tr><th>Pick</th><th>Variable</th><th>Label</th><th>Construct</th><th>Instrument</th><th>Values</th><th>Wording</th><th>Dataset</th><th>Access</th></tr></thead><tbody id="vrows"></tbody></table></div>
+</div>
+<h2 id="add">How your variables get here</h2>
+<ol>
+<li>Describe the data in the {ext(PORTAL_URL or REPO_URL, "HuMeta Portal")}: Module 7 for data you already have (published or not) gives you <code>data-dictionary.csv</code>; Modules 1 to 3 for a new study give you <code>codebook.csv</code>.</li>
+<li>Upload that file, with <code>README.md</code> and <code>humeta.json</code>, to your deposit in the {ext(DATA_COLLECTION_URL, "STEMEd+ Data collection")}.</li>
+<li><strong>Data restricted?</strong> Knowledge Commons restricts all of a record's files together, so put the description files in a second, public record ("Documentation for: …") linked to the data record under Related works. Your variables still appear here, marked "request access".</li>
+</ol>
+<script type="application/json" id="catalog-labels">{labels_json}</script>
+<script src="../assets/variables.js"></script>"""
+        self.write_page("variables/", "Find variables across studies", body,
+                        "Every variable described in the STEMEd+ Data collection: pick the ones you want and get a data request list.")
 
     # ---------- registered studies (STEMEd+ Library Studies collection)
     def studies_with(self, kind: str, rid: str) -> list[dict]:
@@ -1399,6 +1452,7 @@ class Site:
         for name in ("frameworks.json", "constructs.json", "scales.json", "standard_variables.json"):
             shutil.copyfile(self.lib.root / name, data / name)
         (data / "datasets.json").write_text(json.dumps(self.dataset_index, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+        (data / "variables.json").write_text(json.dumps(self.catalog, ensure_ascii=False) + "\n", encoding="utf-8")
         (data / "studies.json").write_text(json.dumps(self.study_index, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
         self.write_archive(data)
 
@@ -1539,6 +1593,7 @@ class Site:
         for ds in self.datasets:
             self.dataset_page(ds)
         self.datasets_page()
+        self.variables_page()
         for st in self.studies:
             self.study_page(st)
         self.studies_page()
