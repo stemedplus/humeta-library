@@ -42,6 +42,13 @@ def get_json(url: str) -> dict:
         return json.load(resp)
 
 
+def get_text(url: str, limit: int = 2_000_000) -> str:
+    """A public file's text (at most ``limit`` bytes), e.g. a deposit's data dictionary."""
+    req = urllib.request.Request(url, headers={"User-Agent": USER_AGENT})
+    with urllib.request.urlopen(req, timeout=30) as resp:  # noqa: S310 (fixed https host)
+        return resp.read(limit).decode("utf-8-sig", errors="replace")
+
+
 def parse_link(link: str) -> tuple[str | None, str | None]:
     """(record id, DOI) found in a STEMEd+ Commons Library record link or a DOI link; either may be None."""
     link = (link or "").strip()

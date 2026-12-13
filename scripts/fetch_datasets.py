@@ -17,6 +17,11 @@ Library:
   the portal also gives depositors. They link deposits whose files are restricted
   (so humeta.json can't be read) and add to humeta.json when both are present.
 
+* **The data dictionary or codebook** (``data-dictionary.csv`` from the portal's Module 7, or ``codebook.csv``
+  from Module 2): its text is kept as ``metadata_csv`` for the site builder, which turns every deposit's variables
+  into the HuMeta variable catalog (``data/variables.json``; see ``oem/catalog.py`` in the HuMeta Portal). Metadata
+  only: data files are never downloaded.
+
 Only public record metadata is read; restricted files are never downloaded. If
 the STEMEd+ Commons Library can't be reached, the index published with the current website
 is reused, so a failed fetch never empties the site's dataset pages.
@@ -54,6 +59,9 @@ KINDS = {
 }
 DOI = re.compile(r"10\.\d{4,9}/\S+")
 HUMETA_FILE = re.compile(r"(^|[._-])humeta\.json$", re.I)
+#: The variable-level description a deposit can carry, best first (as oem.catalog.metadata_file)
+DICTIONARY_FILES = (re.compile(r"(^|[._ -])data[-_ ]dictionary\.csv$", re.I), re.compile(r"(^|[._ -])codebook\.csv$", re.I))
+MAX_DICTIONARY = 2_000_000  # bytes
 KEYWORD = re.compile(r"^\s*humeta:(instrument|version|construct|framework)\s*:\s*([A-Za-z0-9_.-]+)\s*$", re.I)
 PAGE_SIZE = 100
 MAX_PAGES = 50
@@ -135,13 +143,26 @@ def read_humeta_file(record_id: str, files: list[str], fetch) -> dict | None:
     return data if isinstance(data, dict) and data.get("profile") == "humeta" else None
 
 
-def entry(record: dict, fetch) -> dict:
+def read_dictionary(record_id: str, files: list[str], fetch_text) -> tuple[str, str]:
+    """(file name, text) of the deposit's data dictionary or codebook; ("", "") if none or unreadable."""
+    name = next((f for pattern in DICTIONARY_FILES for f in files if pattern.search(f)), None)
+    if not name:
+        return "", ""
+    try:
+        return name, fetch_text(f"{K.API}/records/{record_id}/files/{urllib.parse.quote(name)}/content")[:MAX_DICTIONARY]
+    except Exception:  # noqa: BLE001 - an unreadable file just means no variables in the catalog
+        return "", ""
+
+
+def entry(record: dict, fetch, fetch_text=K.get_text) -> dict:
     """One dataset in the index."""
     s = K.summarize(record, fetch)
     md = record.get("metadata", {})
     subjects = md.get("subjects") or []
     humeta = read_humeta_file(s["id"], s["files"], fetch) if s["files_public"] else None
     links = humeta_links(humeta) if humeta else {}
+    dictionary, dictionary_text = read_dictionary(s["id"], s["files"], fetch_text) if s["files_public"] else ("", "")
+    ethics = ((humeta or {}).get("study") or {}).get("ethics") or {}
     kw = keyword_links(subjects)
     keywords = [str(x.get("subject") if isinstance(x, dict) else x) for x in subjects]
     return {
@@ -172,10 +193,18 @@ def entry(record: dict, fetch) -> dict:
         # The study this deposit belongs to: the DOI in its humeta.json (a dataset deposited after the study was
         # registered). For a deposit in the Studies collection that is normally empty: its own DOI is the study's.
         "profile_doi": links.get("profile_doi") or "",
+        # For the variable catalog: file names (no contents), the constructs as the study names them, sharing consent,
+        # and the data dictionary's text (the site builder parses it and drops it from the published index)
+        "files": s["files"],
+        "humeta_constructs": [{k: c.get(k) for k in ("label", "construct_id", "instrument_id") if c.get(k)}
+                              for c in ((humeta or {}).get("study") or {}).get("constructs") or []],
+        "consent_for_sharing": ethics.get("consent_for_sharing") or "",
+        "metadata_file": dictionary,
+        "metadata_csv": dictionary_text,
     }
 
 
-def fetch_collection(slug: str = DATA_COLLECTION, fetch=K.get_json) -> list[dict]:
+def fetch_collection(slug: str = DATA_COLLECTION, fetch=K.get_json, fetch_text=K.get_text) -> list[dict]:
     records, page = [], 1
     while page <= MAX_PAGES:
         data = fetch(f"{K.API}/communities/{slug}/records?size={PAGE_SIZE}&page={page}&sort=newest")
@@ -184,16 +213,16 @@ def fetch_collection(slug: str = DATA_COLLECTION, fetch=K.get_json) -> list[dict
         if len(hits) < PAGE_SIZE:
             break
         page += 1
-    return [entry(r, fetch) for r in records if (r.get("access") or {}).get("record", "public") == "public"]
+    return [entry(r, fetch, fetch_text) for r in records if (r.get("access") or {}).get("record", "public") == "public"]
 
 
-def build_index(slug: str | None = None, fetch=K.get_json, kind: str = "datasets") -> dict:
+def build_index(slug: str | None = None, fetch=K.get_json, kind: str = "datasets", fetch_text=K.get_text) -> dict:
     """The index of a collection (``kind`` "datasets" or "studies"), from the STEMEd+ Commons Library or, failing that,
     from the current website. Entries are under the ``kind`` key."""
     default_slug, fmt, published = KINDS[kind]
     slug = slug or default_slug
     try:
-        entries = fetch_collection(slug, fetch)
+        entries = fetch_collection(slug, fetch, fetch_text)
         return {"format": fmt, "collection": slug, "collection_url": collection_url(slug),
                 "fetched": date.today().isoformat(), kind: entries}
     except Exception as exc:  # noqa: BLE001
