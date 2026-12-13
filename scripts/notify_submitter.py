@@ -80,7 +80,7 @@ def listed(body: str) -> bool:
 
 def compose(event: str, payload: dict) -> tuple[dict, str, str] | None:
     """(the item: issue or pull request, subject, text) for this event, or None if no email is due."""
-    if event == "pull_request_target" and payload.get("action") == "closed":
+    if event in ("pull_request", "pull_request_target") and payload.get("action") == "closed":
         pr = payload["pull_request"]
         reason = latest_maintainer_comment(pr["number"])
         if pr.get("merged"):
