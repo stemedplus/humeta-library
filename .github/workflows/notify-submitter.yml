@@ -5,14 +5,17 @@ name: Email updates to submitters
 # is closed (the decision). The address is encrypted in the item's body and read only here, with the
 # NOTIFY_PRIVATE_KEY secret. Mail goes out through SMTP (secrets SMTP_HOST, SMTP_PORT, SMTP_USER,
 # SMTP_PASSWORD, MAIL_FROM, MAIL_REPLY_TO). Without them, it does nothing.
-# pull_request_target runs this repository's own copy of the script, never code from a pull request.
+# Suggestions from the portal are pull requests from branches in this repository, so `pull_request` (closed) sees
+# them with the secrets; pull requests from forks get no secrets and are skipped. (GitHub blocks
+# `pull_request_target` on public repositories by default, so it isn't used.) The script is always this repository's
+# default-branch copy, never code from a pull request.
 
 on:
   issues:
     types: [closed]
   issue_comment:
     types: [created]
-  pull_request_target:
+  pull_request:
     types: [closed]
   pull_request_review:
     types: [submitted]
@@ -24,7 +27,9 @@ permissions:
 
 jobs:
   notify:
-    if: contains(github.event.issue.body || github.event.pull_request.body || '', 'humeta-notify v1')
+    if: >-
+      contains(github.event.issue.body || github.event.pull_request.body || '', 'humeta-notify v1') &&
+      (github.event.pull_request == null || github.event.pull_request.head.repo.full_name == github.repository)
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
