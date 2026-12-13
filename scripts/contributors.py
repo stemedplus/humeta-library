@@ -5,7 +5,7 @@
 Three sources, merged by person (ORCID iD, else name):
 
 * **Recommendations merged into this repository** (``suggestions/frameworks``, ``instruments``,
-  ``corrections``): each file made in the HuMeta Portal can carry a ``credit`` block
+  ``corrections``, ``additions``): each file made in the HuMeta Portal can carry a ``credit`` block
   (``{"listed": true, "name": ..., "orcid": ...}``). Only listed credits count.
 * **The portal's own credits** (``_portal_credits.json``, from scripts/fetch_contributions.py): analysis
   recommendations merged into the portal's repository, and feedback issues closed as completed (the
@@ -27,6 +27,7 @@ TYPES = {
     "instrument": "Recommended an instrument",
     "framework": "Recommended a theory or framework",
     "correction": "Suggested a correction",
+    "additions": "Added a published study's constructs, instruments, or scales",
     "analysis": "Recommended an analysis for the portal",
     "feedback": "Tested the portal and reported a problem that was fixed",
     "reviewed": "Reviewed a record",
@@ -36,7 +37,8 @@ TYPES = {
     "other": "Contributed",
 }
 #: suggestion folder -> contribution type
-FOLDERS = {"frameworks": "framework", "instruments": "instrument", "corrections": "correction"}
+FOLDERS = {"frameworks": "framework", "instruments": "instrument", "corrections": "correction",
+           "additions": "additions"}
 ORCID = re.compile(r"\d{4}-\d{4}-\d{4}-\d{3}[\dX]$")
 
 

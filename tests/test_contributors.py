@@ -113,3 +113,14 @@ def test_empty_page_says_how_to_be_listed(tmp_path):
     B.main(["--out", str(out), "--library", str(lib), "--portal-credits", str(tmp_path / "none.json")])
     page = (out / "contributors" / "index.html").read_text(encoding="utf-8")
     assert "No one is listed yet" in page and "How to be listed" in page and "No GitHub account is needed" in page
+
+
+def test_additions_from_module_7_are_credited(tmp_path):
+    lib = tmp_path
+    (lib / "suggestions" / "additions").mkdir(parents=True)
+    (lib / "suggestions" / "additions" / "a.json").write_text(
+        '{"recommendation": "additions", "name": "Drawings data", "submitted_at_utc": "2026-12-12T00:00:00Z",'
+        ' "credit": {"name": "Ada Lovelace", "listed": true}}', encoding="utf-8")
+    from scripts import contributors as C
+    found = C.from_suggestions(lib, lambda kind, data: "")
+    assert [(c["name"], c["type"]) for c in found] == [("Ada Lovelace", "additions")]
