@@ -27,7 +27,7 @@ TYPES = {
     "instrument": "Recommended an instrument",
     "framework": "Recommended a theory or framework",
     "correction": "Suggested a correction",
-    "additions": "Added a published study's constructs, instruments, or scales",
+    "additions": "Added constructs, instruments, or scales from an existing dataset",
     "analysis": "Recommended an analysis for the portal",
     "feedback": "Tested the portal and reported a problem that was fixed",
     "reviewed": "Reviewed a record",
