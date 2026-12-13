@@ -121,6 +121,5 @@ def test_additions_from_module_7_are_credited(tmp_path):
     (lib / "suggestions" / "additions" / "a.json").write_text(
         '{"recommendation": "additions", "name": "Drawings data", "submitted_at_utc": "2026-12-12T00:00:00Z",'
         ' "credit": {"name": "Ada Lovelace", "listed": true}}', encoding="utf-8")
-    from scripts import contributors as C
     found = C.from_suggestions(lib, lambda kind, data: "")
     assert [(c["name"], c["type"]) for c in found] == [("Ada Lovelace", "additions")]
