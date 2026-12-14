@@ -48,6 +48,10 @@
         "other"
       ]
     },
+    "data_collection_method": {
+      "type": "string",
+      "description": "How the instrument collects data, from the HuMeta profile's data_collection_method vocabulary: the same list as the HuMeta Portal's Module 1 (survey, assessment, interview, focus_group, observation, ethnography, diaries, recording, visual_methods, artifacts, ...)."
+    },
     "participants": {
       "type": "array",
       "minItems": 1,
@@ -259,26 +263,61 @@
     "identifiers": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["status", "records"],
+      "required": [
+        "status",
+        "records"
+      ],
       "description": "Where this instrument is registered elsewhere, so HuMeta links to existing records instead of duplicating them. Order of preference: APA PsycTests DOI; a DOI from ZIS (GESIS), the Open Test Archive (ZPID) or FDZ Bildung (DIPF); a LOINC code (health instruments). Catalog pages without persistent identifiers (PhysPort, CHIRAL, AIR's edinstruments.org) and ERIC numbers are listed too.",
       "properties": {
         "status": {
-          "enum": ["needs_check", "verified"],
+          "enum": [
+            "needs_check",
+            "verified"
+          ],
           "description": "needs_check: registries not yet fully searched (PsycTests needs a subscription to search). verified: a reviewer searched PsycTests and ZIS and the records below are complete."
         },
-        "checked": {"type": "string", "format": "date", "description": "When the registries were last searched."},
-        "note": {"type": "string"},
+        "checked": {
+          "type": "string",
+          "format": "date",
+          "description": "When the registries were last searched."
+        },
+        "note": {
+          "type": "string"
+        },
         "records": {
           "type": "array",
           "items": {
             "type": "object",
             "additionalProperties": false,
-            "required": ["registry", "url"],
+            "required": [
+              "registry",
+              "url"
+            ],
             "properties": {
-              "registry": {"enum": ["psyctests", "zis", "open_test_archive", "fdz_bildung", "loinc", "eric", "physport", "chiral", "edinstruments"]},
-              "id": {"type": "string", "description": "The registry's identifier: a DOI (PsycTests 10.1037/t#####-000, ZIS 10.6102/zis###), a LOINC code, or an ERIC number (ED######)."},
-              "url": {"type": "string", "format": "uri"},
-              "note": {"type": "string"}
+              "registry": {
+                "enum": [
+                  "psyctests",
+                  "zis",
+                  "open_test_archive",
+                  "fdz_bildung",
+                  "loinc",
+                  "eric",
+                  "physport",
+                  "chiral",
+                  "edinstruments"
+                ]
+              },
+              "id": {
+                "type": "string",
+                "description": "The registry's identifier: a DOI (PsycTests 10.1037/t#####-000, ZIS 10.6102/zis###), a LOINC code, or an ERIC number (ED######)."
+              },
+              "url": {
+                "type": "string",
+                "format": "uri"
+              },
+              "note": {
+                "type": "string"
+              }
             }
           }
         }

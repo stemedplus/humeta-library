@@ -357,7 +357,7 @@ class Site:
                  f'<div class="tags"><span class="tag k">{h(label(inst.get("instrument_type")))}</span>{status_tag(review.get("status"))}</div>',
                  f'<p class="lead">{h(inst.get("description"))}</p>']
 
-        method = IM.DATA_COLLECTION_METHOD.get(inst.get("instrument_type"))
+        method = inst.get("data_collection_method") or IM.DATA_COLLECTION_METHOD.get(inst.get("instrument_type"))
         facts = [("Gathers data about", ", ".join(self.term("participant_role", r) for r in inst.get("participants", []))),
                  ("Data collection", self.term("data_collection_method", method) if method else ""),
                  ("Education levels", ", ".join(self.term("education_level", x) for x in inst.get("education_levels", []))),
@@ -368,7 +368,17 @@ class Site:
         if related:
             facts.append(("Related instruments", ", ".join(
                 f'<a href="{root}{self.url("instruments", r)}">{h(self.lib.instruments[r]["name"])}</a>' for r in related)))
-        parts.append(self.facts(facts, raw_keys={"Variable prefix", "Related instruments"}))
+        including = sorted((i for i in self.lib.instruments.values() if inst["id"] in (i.get("related_instrument_ids") or [])
+                            and i["id"] != inst["id"]), key=lambda i: i["name"].lower())
+        if including:  # contributed surveys that include this instrument's items: the studies that used it are linked
+            facts.append(("Included in", ", ".join(
+                f'<a href="{root}{self.url("instruments", i["id"])}">{h(i["name"])}</a>' for i in including)))
+        n_vars = sum(1 for v in self.catalog["variables"] if v["instrument_id"] == inst["id"])
+        if n_vars:
+            facts.append(("Variables in datasets", f'<a href="{root}variables/?instrument={h(inst["id"])}">{n_vars} '
+                                                    f'variable{"s" if n_vars != 1 else ""} across datasets</a>'))
+        parts.append(self.facts(facts, raw_keys={"Variable prefix", "Related instruments", "Included in",
+                                                 "Variables in datasets"}))
 
         # how it was developed
         dev = inst.get("development") or {}
@@ -1471,7 +1481,7 @@ class Site:
                    "access", "item_text_shareable",
                    "versions", "evidence_records", "review_status", "page"],
                   [[i["id"], i["name"], i.get("acronym", ""), i.get("instrument_type", ""),
-                    IM.DATA_COLLECTION_METHOD.get(i.get("instrument_type"), ""), ";".join(i.get("construct_ids", [])),
+                    i.get("data_collection_method") or IM.DATA_COLLECTION_METHOD.get(i.get("instrument_type"), ""), ";".join(i.get("construct_ids", [])),
                     ";".join(i.get("participants", [])), ";".join(i.get("education_levels", [])), ";".join(i.get("settings", [])),
                     i.get("access", {}).get("access_type", ""), bool(i.get("access", {}).get("item_text_shareable")),
                     len(i.get("versions", [])), len(self.lib.evidence_for(i["id"])), i.get("review", {}).get("status", ""),

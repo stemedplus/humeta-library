@@ -320,3 +320,12 @@ def test_every_page_counts_visits_anonymously(tmp_path):
     B.main(["--out", str(out)])
     page = (out / "index.html").read_text(encoding="utf-8")
     assert 'data-goatcounter="https://humeta.goatcounter.com/count"' in page and "no cookies" in page
+
+
+def test_instrument_page_links_its_variables_across_datasets(tmp_path):
+    src = tmp_path / "datasets.json"
+    src.write_text(json.dumps(catalog_index()), encoding="utf-8")
+    out = tmp_path / "site"
+    B.main(["--out", str(out), "--datasets", str(src)])
+    page = next((out / "instruments").glob("*sense-of-belonging*/index.html")).read_text(encoding="utf-8")
+    assert "variables/?instrument=math-sense-of-belonging" in page and "Variables in datasets" in page
