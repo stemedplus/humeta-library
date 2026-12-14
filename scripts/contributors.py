@@ -28,6 +28,7 @@ TYPES = {
     "framework": "Recommended a theory or framework",
     "correction": "Suggested a correction",
     "additions": "Added constructs, instruments, or scales from an existing dataset",
+    "instrument_contribution": "Contributed an instrument their team wrote",
     "analysis": "Recommended an analysis for the portal",
     "feedback": "Tested the portal and reported a problem that was fixed",
     "reviewed": "Reviewed a record",
@@ -38,7 +39,7 @@ TYPES = {
 }
 #: suggestion folder -> contribution type
 FOLDERS = {"frameworks": "framework", "instruments": "instrument", "corrections": "correction",
-           "additions": "additions"}
+           "additions": "additions", "contributed-instruments": "instrument_contribution"}
 ORCID = re.compile(r"\d{4}-\d{4}-\d{4}-\d{3}[\dX]$")
 
 

@@ -320,3 +320,57 @@ def test_every_page_counts_visits_anonymously(tmp_path):
     B.main(["--out", str(out)])
     page = (out / "index.html").read_text(encoding="utf-8")
     assert 'data-goatcounter="https://humeta.goatcounter.com/count"' in page and "no cookies" in page
+
+
+def test_instrument_page_links_its_variables_across_datasets(tmp_path):
+    src = tmp_path / "datasets.json"
+    src.write_text(json.dumps(catalog_index()), encoding="utf-8")
+    out = tmp_path / "site"
+    B.main(["--out", str(out), "--datasets", str(src)])
+    page = next((out / "instruments").glob("*sense-of-belonging*/index.html")).read_text(encoding="utf-8")
+    assert "variables/?instrument=math-sense-of-belonging" in page and "Variables in datasets" in page
+
+
+def test_published_instruments_not_in_the_library_page(tmp_path):
+    idx = catalog_index()
+    for ds in idx["datasets"][:2]:
+        ds["instrument_dois"] = ["10.1177/0013916508318748"]
+    idx["datasets"][0]["metadata_csv"] = (
+        "column,original_header,humeta_variable,label,construct,type,values,item_wording,sensitivity,instrument,instrument_doi,notes\n"
+        "B,NR_1,nr_1,Nature item 1,Nature relatedness,ordinal,,,none,Nature Relatedness Scale,10.1177/0013916508318748,\n")
+    src = tmp_path / "datasets.json"
+    src.write_text(json.dumps(idx), encoding="utf-8")
+    out = tmp_path / "site"
+    B.main(["--out", str(out), "--datasets", str(src)])
+    page = (out / "instruments" / "published" / "index.html").read_text(encoding="utf-8")
+    assert "Nature Relatedness Scale" in page and "2 datasets" in page
+    assert "variables/?instrument=doi:10.1177/0013916508318748" in page
+    cat = json.loads((out / "data" / "variables.json").read_text(encoding="utf-8"))
+    assert any(v["instrument_doi"] == "10.1177/0013916508318748" for v in cat["variables"])
+
+
+def test_page_script_matches_the_portal_for_doi_instruments(tmp_path):
+    import shutil
+    import subprocess
+    if not shutil.which("node"):
+        pytest.skip("node not installed")
+    from oem import catalog as CAT
+    from oem.library import Library
+    lib = Library.load()
+    idx = catalog_index()
+    idx["datasets"][1]["metadata_csv"] = idx["datasets"][1]["metadata_csv"].replace(
+        "notes\n", "instrument,instrument_doi,notes\n").replace(",none,\n", ",none,Belonging Scale,10.1234/b.2019,\n")
+    src = tmp_path / "datasets.json"
+    src.write_text(json.dumps(idx), encoding="utf-8")
+    out = tmp_path / "site"
+    B.main(["--out", str(out), "--datasets", str(src)])
+    cat = json.loads((out / "data" / "variables.json").read_text(encoding="utf-8"))
+    keys = [CAT.variable_key(v) for v in CAT.search(cat, construct_id="sense_of_belonging")]
+    labels = {"constructs": {c: lib.constructs[c]["label"] for c in lib.constructs},
+              "instruments": {i: inst.get("name", i) for i, inst in lib.instruments.items()}}
+    py = CAT.request_list(cat, keys, lib)
+    script = (f"const C = require({json.dumps(str(out / 'assets' / 'variables.js'))});"
+              f"const r = C.requestList({json.dumps(cat)}, {json.dumps(keys)}, {json.dumps(labels)});"
+              "process.stdout.write(JSON.stringify(r.comparability));")
+    js = json.loads(subprocess.run(["node", "-e", script], capture_output=True, text=True, check=True).stdout)
+    assert js == py["comparability"] and any("doi:10.1234/b.2019" in n for n in js)

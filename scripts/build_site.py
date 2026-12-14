@@ -222,6 +222,13 @@ class Site:
             text = ds.pop("metadata_csv", None)
             if text is not None:
                 ds["variables"] = CAT.read_metadata_csv(text)
+        # a published instrument linked by DOI that has since been added to the Library: link the datasets to it
+        self.doi_to_instrument = CAT.library_dois(lib)
+        for ds in self.datasets:
+            for doi in ds.get("instrument_dois") or []:
+                iid = self.doi_to_instrument.get(doi)
+                if iid and iid not in (ds.get("instruments") or []):
+                    ds.setdefault("instruments", []).append(iid)
         self.catalog = CAT.build_catalog(self.dataset_index, lib)
         #: The study index from scripts/fetch_datasets.py --kind studies (empty if none was fetched)
         self.study_index = studies or {"format": "humeta-study-index", "studies": []}
@@ -357,7 +364,7 @@ class Site:
                  f'<div class="tags"><span class="tag k">{h(label(inst.get("instrument_type")))}</span>{status_tag(review.get("status"))}</div>',
                  f'<p class="lead">{h(inst.get("description"))}</p>']
 
-        method = IM.DATA_COLLECTION_METHOD.get(inst.get("instrument_type"))
+        method = inst.get("data_collection_method") or IM.DATA_COLLECTION_METHOD.get(inst.get("instrument_type"))
         facts = [("Gathers data about", ", ".join(self.term("participant_role", r) for r in inst.get("participants", []))),
                  ("Data collection", self.term("data_collection_method", method) if method else ""),
                  ("Education levels", ", ".join(self.term("education_level", x) for x in inst.get("education_levels", []))),
@@ -368,7 +375,17 @@ class Site:
         if related:
             facts.append(("Related instruments", ", ".join(
                 f'<a href="{root}{self.url("instruments", r)}">{h(self.lib.instruments[r]["name"])}</a>' for r in related)))
-        parts.append(self.facts(facts, raw_keys={"Variable prefix", "Related instruments"}))
+        including = sorted((i for i in self.lib.instruments.values() if inst["id"] in (i.get("related_instrument_ids") or [])
+                            and i["id"] != inst["id"]), key=lambda i: i["name"].lower())
+        if including:  # contributed surveys that include this instrument's items: the studies that used it are linked
+            facts.append(("Included in", ", ".join(
+                f'<a href="{root}{self.url("instruments", i["id"])}">{h(i["name"])}</a>' for i in including)))
+        n_vars = sum(1 for v in self.catalog["variables"] if v["instrument_id"] == inst["id"])
+        if n_vars:
+            facts.append(("Variables in datasets", f'<a href="{root}variables/?instrument={h(inst["id"])}">{n_vars} '
+                                                    f'variable{"s" if n_vars != 1 else ""} across datasets</a>'))
+        parts.append(self.facts(facts, raw_keys={"Variable prefix", "Related instruments", "Included in",
+                                                 "Variables in datasets"}))
 
         # how it was developed
         dev = inst.get("development") or {}
@@ -1047,6 +1064,40 @@ class Site:
 </script>"""
         self.write_page("datasets/", "Datasets", body, "Research datasets in the STEMEd+ Library, linked to the instruments and constructs they used.")
 
+    # ---------- published instruments not in the Library, linked by DOI
+    def doi_instruments(self) -> dict[str, dict]:
+        """DOI -> {names, datasets, variables} for instruments datasets name by DOI that aren't in the Library."""
+        out: dict[str, dict] = {}
+        for ds in self.datasets:
+            for doi in ds.get("instrument_dois") or []:
+                if doi not in self.doi_to_instrument:
+                    out.setdefault(doi, {"names": [], "datasets": [], "variables": 0})["datasets"].append(ds)
+        for v in self.catalog["variables"]:
+            entry = out.get(v.get("instrument_doi") or "")
+            if entry is not None:
+                entry["variables"] += 1
+                if v.get("instrument_name") and v["instrument_name"] not in entry["names"]:
+                    entry["names"].append(v["instrument_name"])
+        return out
+
+    def doi_instruments_page(self) -> None:
+        found = self.doi_instruments()
+        rows = []
+        for doi, e in sorted(found.items(), key=lambda kv: (-len(kv[1]["datasets"]), kv[0])):
+            name = " / ".join(e["names"]) or "Published instrument"
+            vars_link = (f' · <a href="../../variables/?instrument=doi:{h(doi)}">{e["variables"]} variable'
+                         f'{"s" if e["variables"] != 1 else ""}</a>') if e["variables"] else ""
+            rows.append(f'<li><strong>{h(name)}</strong> · {ext("https://doi.org/" + doi, "doi:" + doi)}{vars_link}<br>'
+                        f'{len(e["datasets"])} dataset{"s" if len(e["datasets"]) != 1 else ""}: ' + "; ".join(
+                            f'<a href="../../{self.url("datasets", d["id"])}">{h(d["title"])}</a>' for d in e["datasets"])
+                        + "</li>")
+        body = f"""<h1>Published instruments not yet in the Library</h1>
+<p class="lead">Instruments that datasets in the {ext(DATA_COLLECTION_URL, "STEMEd+ Data collection")} say they used, by the DOI of their publication, that the HuMeta Library doesn't describe yet. Studies that give the same DOI are linked here, and in the HuMeta Portal's Module 6.</p>
+<p class="note">When one of these is added to the Library with the same DOI as its original citation, its datasets move to its Library page automatically. Know one of them well? Recommend it in the {ext(PORTAL_URL or REPO_URL, "HuMeta Portal")} (Module 2, Recommend).</p>
+{"<ul class='plain'>" + "".join(rows) + "</ul>" if rows else "<p>None yet. In the HuMeta Portal, a published instrument that isn't in the Library can be linked by its DOI (Modules 2 and 7); deposits then carry the keyword <code>humeta:instrument-doi:&lt;doi&gt;</code>.</p>"}"""
+        self.write_page("instruments/published/", "Published instruments not yet in the Library", body,
+                        "Instruments datasets used, linked by DOI, that the HuMeta Library doesn't describe yet.")
+
     # ---------- the variable catalog (metadata only)
     def variables_page(self) -> None:
         cat = self.catalog
@@ -1071,6 +1122,7 @@ class Site:
 <p class="note">Use each dataset only as its license and the participants' consent allow.</p></section>
 <div style="overflow-x:auto"><table id="vtable"><thead><tr><th>Pick</th><th>Variable</th><th>Label</th><th>Construct</th><th>Instrument</th><th>Values</th><th>Wording</th><th>Dataset</th><th>Access</th></tr></thead><tbody id="vrows"></tbody></table></div>
 </div>
+<p class="note">Instruments not in the Library are listed by DOI: <a href="../instruments/published/">published instruments not yet in the Library</a>.</p>
 <h2 id="add">How your variables get here</h2>
 <ol>
 <li>Describe the data in the {ext(PORTAL_URL or REPO_URL, "HuMeta Portal")}: Module 7 for data you already have (published or not) gives you <code>data-dictionary.csv</code>; Modules 1 to 3 for a new study give you <code>codebook.csv</code>.</li>
@@ -1471,7 +1523,7 @@ class Site:
                    "access", "item_text_shareable",
                    "versions", "evidence_records", "review_status", "page"],
                   [[i["id"], i["name"], i.get("acronym", ""), i.get("instrument_type", ""),
-                    IM.DATA_COLLECTION_METHOD.get(i.get("instrument_type"), ""), ";".join(i.get("construct_ids", [])),
+                    i.get("data_collection_method") or IM.DATA_COLLECTION_METHOD.get(i.get("instrument_type"), ""), ";".join(i.get("construct_ids", [])),
                     ";".join(i.get("participants", [])), ";".join(i.get("education_levels", [])), ";".join(i.get("settings", [])),
                     i.get("access", {}).get("access_type", ""), bool(i.get("access", {}).get("item_text_shareable")),
                     len(i.get("versions", [])), len(self.lib.evidence_for(i["id"])), i.get("review", {}).get("status", ""),
@@ -1597,6 +1649,7 @@ class Site:
             self.dataset_page(ds)
         self.datasets_page()
         self.variables_page()
+        self.doi_instruments_page()
         for st in self.studies:
             self.study_page(st)
         self.studies_page()

@@ -13,6 +13,7 @@ JSON file:
 | `instruments/` | Instruments: name, citation, an **alignment table** mapping the whole instrument or each subscale (with its items) to the construct it measures, access and license, evidence, the submitter's relationship to it | `instruments/<id>.json` |
 | `corrections/` | Changes to an existing framework, instrument, or construct | the file being corrected |
 | `additions/` | What an existing dataset (published or not) adds, from Module 7: new constructs (label, definition, variables), the instruments its items came from (items with their published wording and response scale), rating scales with their anchors, and its variable names. Metadata only: never data. | `constructs.json` (after the committee decides it is not a shared construct already), `instruments/<id>.json`, `scales.json` |
+| `contributed-instruments/` | An instrument a study used (survey, interview or observation protocol, coding scheme), from Module 7. Sections the team wrote come with their wording, licensed CC BY 4.0 by the contributor; sections from published instruments are links (Library ids, or a name and DOI to add), never copied. Includes `draft_instrument` and `draft_items`, shaped by the schemas, with open questions under `review.needs_check`. Instrument kinds use the Module 1 list (`data_collection_method`). | `instruments/<id>.json`, `items/<id>/<version>.json`; add any missing published instruments first |
 
 Older free-text suggestions sit directly in this folder.
 

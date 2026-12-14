@@ -148,3 +148,16 @@ def test_reads_the_data_dictionary_of_public_deposits_only():
     assert open_["files"] == ["data-dictionary.csv", "data.csv", "humeta.json"]
     assert open_["humeta_constructs"] == [{"construct_id": "conceptual_understanding", "instrument_id": "gci"}]
     assert closed["metadata_csv"] == "" and texts == [f"{API}/records/aaaaa-11111/files/data-dictionary.csv/content"]
+
+
+def test_published_instruments_by_doi_from_keywords():
+    kw = F.keyword_links(["humeta:instrument-doi:10.1177/0013916508318748", {"subject": "humeta:construct:nature"},
+                          "Nature"])
+    assert kw["instrument_dois"] == ["10.1177/0013916508318748"] and kw["constructs"] == ["nature"]
+
+
+def test_published_instruments_by_doi_from_humeta_json():
+    links = F.humeta_links({"resource": {"related": [
+        {"identifier": "10.1177/0013916508318748", "identifier_type": "DOI", "relation": "IsCollectedBy"},
+        {"identifier": "10.1080/13504622.2026.2708244", "identifier_type": "DOI", "relation": "IsSupplementTo"}]}})
+    assert links["instrument_dois"] == ["10.1177/0013916508318748"]
