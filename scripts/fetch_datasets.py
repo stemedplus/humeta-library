@@ -63,6 +63,8 @@ HUMETA_FILE = re.compile(r"(^|[._-])humeta\.json$", re.I)
 DICTIONARY_FILES = (re.compile(r"(^|[._ -])data[-_ ]dictionary\.csv$", re.I), re.compile(r"(^|[._ -])codebook\.csv$", re.I))
 MAX_DICTIONARY = 2_000_000  # bytes
 KEYWORD = re.compile(r"^\s*humeta:(instrument|version|construct|framework)\s*:\s*([A-Za-z0-9_.-]+)\s*$", re.I)
+#: A published instrument not in the Library, by DOI: humeta:instrument-doi:10.1177/0013916508318748
+DOI_KEYWORD = re.compile(r"^\s*humeta:instrument-doi\s*:\s*(10\.\d{4,9}/\S+)\s*$", re.I)
 PAGE_SIZE = 100
 MAX_PAGES = 50
 
@@ -84,9 +86,14 @@ def plain_text(value: str | None, limit: int = 600) -> str:
 
 def keyword_links(subjects: list) -> dict[str, list[str]]:
     """{'instruments': [...], 'versions': [...], 'constructs': [...], 'frameworks': [...]} from humeta: keywords."""
-    out: dict[str, list[str]] = {"instruments": [], "versions": [], "constructs": [], "frameworks": []}
+    out: dict[str, list[str]] = {"instruments": [], "versions": [], "constructs": [], "frameworks": [],
+                                 "instrument_dois": []}
     for s in subjects or []:
         text = s.get("subject") if isinstance(s, dict) else s
+        d = DOI_KEYWORD.match(str(text or ""))
+        if d:
+            out["instrument_dois"].append(d.group(1).rstrip(".").lower())
+            continue
         m = KEYWORD.match(str(text or ""))
         if m:
             out[m.group(1).lower() + "s"].append(m.group(2).lower() if m.group(1).lower() != "version" else m.group(2))
@@ -102,6 +109,9 @@ def humeta_links(record: dict) -> dict:
     constructs = study.get("constructs") or []
     return {
         "instruments": [c["instrument_id"] for c in constructs if c.get("instrument_id")],
+        # published instruments not in the Library: DOIs the record relates to as IsCollectedBy
+        "instrument_dois": [str(r.get("identifier") or "").lower() for r in (record.get("resource") or {}).get("related") or []
+                            if r.get("identifier_type") == "DOI" and r.get("relation") == "IsCollectedBy"],
         "versions": [c["version_id"] for c in constructs if c.get("version_id")],
         "constructs": [c["construct_id"] for c in constructs if c.get("construct_id")],
         "frameworks": list((study.get("design") or {}).get("frameworks") or []),
@@ -178,6 +188,7 @@ def entry(record: dict, fetch, fetch_text=K.get_text) -> dict:
         "files_public": s["files_public"],
         "has_humeta": humeta is not None,
         "instruments": _unique([*links.get("instruments", []), *kw["instruments"]]),
+        "instrument_dois": _unique([*links.get("instrument_dois", []), *kw["instrument_dois"]]),
         "versions": _unique([*links.get("versions", []), *kw["versions"]]),
         "constructs": _unique([*links.get("constructs", []), *kw["constructs"]]),
         "frameworks": _unique([*links.get("frameworks", []), *kw["frameworks"]]),
@@ -188,7 +199,7 @@ def entry(record: dict, fetch, fetch_text=K.get_text) -> dict:
         "study_designs": links.get("study_designs", []),
         "sample_size": links.get("sample_size"),
         "topic": links.get("topic") or "",
-        "keywords": [k for k in keywords if not KEYWORD.match(k)],
+        "keywords": [k for k in keywords if not KEYWORD.match(k) and not DOI_KEYWORD.match(k)],
         "related": _unique((r.get("identifier") or "") for r in md.get("related_identifiers") or []),
         # The study this deposit belongs to: the DOI in its humeta.json (a dataset deposited after the study was
         # registered). For a deposit in the Studies collection that is normally empty: its own DOI is the study's.

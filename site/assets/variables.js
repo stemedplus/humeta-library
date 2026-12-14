@@ -9,12 +9,13 @@
   };
 
   function key(v) { return v.dataset + "::" + v.variable; }
+  function instrumentKey(v) { return v.instrument_id || (v.instrument_doi ? "doi:" + v.instrument_doi : ""); }
 
   function search(cat, f) {
     var words = (f.text || "").toLowerCase().split(/\s+/).filter(Boolean);
     return (cat.variables || []).filter(function (v) {
       if (f.construct && v.construct_id !== f.construct) return false;
-      if (f.instrument && v.instrument_id !== f.instrument) return false;
+      if (f.instrument && instrumentKey(v) !== f.instrument) return false;
       if (f.standard === true && !v.standard) return false;
       if (f.standard === false && v.standard) return false;
       var hay = [v.variable, v.label, v.construct, v.item_wording, v.column].join(" ").toLowerCase();
@@ -41,7 +42,9 @@
       if (uniq(vs.map(function (v) { return v.dataset; })).length < 2) return;
       var name = (labels.constructs || {})[k] || vs[0].construct || k;
       var inst = uniq(vs.map(function (v) {
-        return ((labels.instruments || {})[v.instrument_id] || v.instrument_id) || "own items";
+        return ((labels.instruments || {})[v.instrument_id] || v.instrument_id) ||
+          (v.instrument_doi ? (v.instrument_name || "published instrument") + " (doi:" + v.instrument_doi + ")" : "") ||
+          "own items";
       })).sort();
       if (inst.length > 1) {
         notes.push(name + ": measured with different instruments (" + inst.join(", ") + "). Scores are not on the same " +
@@ -145,7 +148,7 @@
     return lines.join("\n") + "\n";
   }
 
-  var api = { key: key, search: search, comparability: comparability, requestList: requestList, requestCsv: requestCsv,
+  var api = { key: key, instrumentKey: instrumentKey, search: search, comparability: comparability, requestList: requestList, requestCsv: requestCsv,
               requestR: requestR, requestMarkdown: requestMarkdown, citation: citation };
   if (typeof module !== "undefined" && module.exports) { module.exports = api; }
   root.HuMetaCatalog = api;
@@ -198,7 +201,7 @@
       return '<tr><td><input type="checkbox" data-key="' + esc(key(v)) + '"' + (picked[key(v)] ? " checked" : "") +
         ' aria-label="Pick ' + esc(v.variable) + '"></td><td><code>' + esc(v.variable) + "</code></td><td>" + esc(v.label) +
         "</td><td>" + esc(v.construct || (labels.constructs[v.construct_id] || "") || (v.standard ? "Standard variable" : "")) +
-        "</td><td>" + esc(labels.instruments[v.instrument_id] || "") + '</td><td class="note">' + esc(v.values) +
+        "</td><td>" + esc(labels.instruments[instrumentKey(v)] || "") + '</td><td class="note">' + esc(v.values) +
         "</td><td>" + esc(v.item_wording) + '</td><td><a href="' + esc(d.url) + '">' + esc(d.title) + "</a></td><td>" +
         esc(d.access) + "</td></tr>";
     }).join("");
@@ -234,7 +237,12 @@
   fetch(app.getAttribute("data-src")).then(function (r) { return r.json(); }).then(function (data) {
     cat = data;
     var cs = uniq(cat.variables.map(function (v) { return v.construct_id; }).filter(Boolean));
-    var is = uniq(cat.variables.map(function (v) { return v.instrument_id; }).filter(Boolean));
+    var is = uniq(cat.variables.map(instrumentKey).filter(Boolean));
+    cat.variables.forEach(function (v) {  // published instruments not in the Library, by DOI
+      if (v.instrument_doi && !labels.instruments["doi:" + v.instrument_doi]) {
+        labels.instruments["doi:" + v.instrument_doi] = (v.instrument_name || v.instrument_doi) + " (not in the Library)";
+      }
+    });
     options(el("vc"), cs, labels.constructs);
     options(el("vi"), is, labels.instruments);
     var want = new URLSearchParams(location.search);
