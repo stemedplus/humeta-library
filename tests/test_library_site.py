@@ -494,3 +494,9 @@ def test_dataset_cards(tmp_path):
     _jump_links_land(short)
     assert "Describe this data set with HuMeta" in short and 'id="responsible"' not in short
     assert "Help complete this card" not in short  # the invitation in the card takes its place
+
+
+def test_a_deposit_missing_only_humeta_json_is_told_so():
+    invite = B.Site.describe_invite("data set", ["README.md", "data-dictionary.csv", "data.csv"])
+    assert "Add <code>humeta.json</code> to finish this card" in invite and "new version" in invite
+    assert "Describe this data set with HuMeta" in B.Site.describe_invite("data set", ["data.csv"])

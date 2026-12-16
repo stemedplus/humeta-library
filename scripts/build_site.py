@@ -62,6 +62,7 @@ HUMETA = find_humeta()
 sys.path.insert(0, str(HUMETA))
 
 from oem import catalog as CAT  # noqa: E402
+from oem.datacard import dictionary_groups  # noqa: E402,F401  (the card's What's in the data table, shared with Module 7's preview)
 from oem import evidence as EV  # noqa: E402
 from oem import instrument_metadata as IM  # noqa: E402
 from oem.library import Library  # noqa: E402
@@ -206,109 +207,6 @@ def status_tag(status: str | None) -> str:
 
 #: An empty card section
 NOT_YET = '<p class="note">Not recorded yet.</p>'
-#: A calculated score's variable name: lics_mean, BuiltSum, total_score ...
-SCORE_NAME = re.compile(r"(^|_)(mean|sum|total|score|avg|average|index)$|(sum|score|total|mean)$", re.I)
-
-
-def _letter_ranges(letters: list[str]) -> str:
-    """Spreadsheet column letters as ranges: F, G, H, K -> "F–H, K"."""
-    def num(c: str) -> int:
-        n = 0
-        for ch in c:
-            n = n * 26 + ord(ch) - 64
-        return n
-    nums = sorted({num(x) for x in letters})
-    out, start = [], None
-    for i, n in enumerate(nums):
-        start = n if start is None else start
-        if i + 1 == len(nums) or nums[i + 1] != n + 1:
-            out.append((start, n))
-            start = None
-
-    def letter(n: int) -> str:
-        s = ""
-        while n:
-            n, r = divmod(n - 1, 26)
-            s = chr(65 + r) + s
-        return s
-    return ", ".join(letter(a) if a == b else f"{letter(a)}–{letter(b)}" for a, b in out)
-
-
-def _answer_summary(values: str) -> str:
-    """A group's answer options in a few words: "1 = Strongly disagree; ...; 5 = Strongly agree" -> "1 Strongly disagree
-    … 5 Strongly agree"; a tick box as such."""
-    codes = [p.strip() for p in values.split(";") if p.strip()]
-    pairs = [c.split("=", 1) for c in codes]
-    if all(len(p) == 2 for p in pairs):
-        labels = {p[0].strip(): p[1].strip() for p in pairs}
-        if set(labels) == {"0", "1"}:
-            return "Tick box: 1 chosen, 0 not"
-        if len(pairs) > 3:
-            return f"{pairs[0][0].strip()} {pairs[0][1].strip()} … {pairs[-1][0].strip()} {pairs[-1][1].strip()}"
-    return values if len(values) <= 120 else values[:117] + "…"
-
-
-def dictionary_groups(text: str, score_notes: list[dict] | None = None) -> list[dict]:
-    """The "What's in the data" table of a data card, from a HuMeta data dictionary (Module 7's data-dictionary.csv):
-    one entry per group of columns, in file order, with its columns, answer options and calculated scores. A file in
-    another shape gives [], and the card shows its Variables list instead.
-
-    Each entry: group, columns (letters as ranges, or a count), count, answers, scores [(variable, how)], free_text
-    (variables), identifying (variables)."""
-    reader = csv.DictReader(io.StringIO((text or "").lstrip("﻿")))
-    if "humeta_variable" not in {(f or "").strip().lower() for f in reader.fieldnames or []}:
-        return []
-    notes = score_notes or []
-    by_column = {(n.get("column") or "").lower(): n for n in notes if n.get("column")}
-    by_construct = {(n.get("construct") or "").lower(): n for n in notes}
-    groups: dict[str, dict] = {}
-    for raw in reader:
-        r = {(k or "").strip().lower(): (v or "").strip() for k, v in raw.items()}
-        var = r.get("humeta_variable")
-        if not var:
-            continue
-        name = r.get("construct") or ""
-        common = not name or name.lower() == "standard variable"
-        g = groups.setdefault("" if common else name, {"group": "Common columns" if common else name, "letters": [], "count": 0,
-                                                      "values": [], "types": [], "labels": [], "scores": [],
-                                                      "free_text": [], "identifying": []})
-        note = by_column.get(var.lower()) or by_column.get((r.get("original_header") or "").lower())
-        if note or (not common and SCORE_NAME.search(var)):
-            g["scores"].append((var, (note or by_construct.get(name.lower()) or {}).get("text", "")))
-            continue
-        if re.fullmatch(r"[A-Z]{1,3}", r.get("column") or ""):
-            g["letters"].append(r["column"])
-        g["count"] += 1
-        g["values"].append(r.get("values") or "")
-        g["types"].append((r.get("type") or "").lower())
-        g["labels"].append(r.get("label") or var)
-        if g["types"][-1] in ("text", "string", "free_text") and not common:
-            g["free_text"].append(var)
-        if (r.get("sensitivity") or "none").lower() not in ("none", ""):
-            g["identifying"].append(var)
-    out = []
-    for key, g in groups.items():
-        values = {v for v in g["values"] if v}
-        if not key:
-            answers = "; ".join(g["labels"])
-        elif len(values) == 1:
-            answers = _answer_summary(values.pop())
-        elif not values and set(g["types"]) <= {"text", "string", "free_text"}:
-            answers = "Free text"
-        elif not values and set(g["types"]) <= {"numeric", "integer", "decimal"}:
-            answers = "Numbers"
-        else:
-            answers = "Varies by column" if values else ""
-        if not g["scores"] and key:
-            none = by_construct.get(key.lower())
-            g["scores"] = [("", none["text"])] if none and not none.get("column") else []
-        out.append({"group": g["group"], "columns": _letter_ranges(g["letters"]) if g["letters"] else "",
-                    "count": g["count"], "answers": answers, "scores": g["scores"],
-                    "free_text": g["free_text"], "identifying": g["identifying"]})
-    out.sort(key=lambda g: g["group"] == "Common columns")  # the study's own groups first
-    return out
-
-
 # ---------------------------------------------------------------- site
 class Site:
     def __init__(self, lib: Library, out: Path, vocab: dict[str, dict[str, str]], datasets: dict | None = None,
@@ -1237,7 +1135,14 @@ class Site:
                 'within a day.</p>')
 
     @staticmethod
-    def describe_invite(what: str) -> str:
+    def describe_invite(what: str, files: list[str] | None = None) -> str:
+        if any(str(f).lower() in ("data-dictionary.csv", "ddi-codebook.xml") for f in files or []):
+            # HuMeta's other files are there: only humeta.json is missing
+            return (f'<section class="empty-card"><h2>Add <code>humeta.json</code> to finish this card</h2><p>This deposit '
+                    'has HuMeta\'s data dictionary but not <code>humeta.json</code>, the file that says how the data were '
+                    'collected, who took part, and how to use them responsibly. It is in the .zip HuMeta made: add it to the '
+                    'deposit (as a new version), and this card fills in the next morning. No .zip any more? '
+                    f'<a href="{h(PORTAL_URL)}?module=7">HuMeta Module 7</a> makes it again.</p></section>')
         return (f'<section class="empty-card"><h2>Describe this {h(what)} with HuMeta</h2><p>This deposit has no HuMeta '
                 f'description yet, so this card can\'t say what the {h(what)} measures, how data are collected, or who takes '
                 f'part. The team can add one in a few minutes with the <a href="{h(PORTAL_URL)}">HuMeta Portal</a>, then add '
@@ -1317,7 +1222,7 @@ class Site:
                 main.append('<h2 id="connects">Connects to the HuMeta Library</h2>' + "".join(
                     f"<h3>{h(title)}</h3><ul>" + "".join(f"<li>{self.linked(kind, x, root)}</li>" for x in ds[kind]) + "</ul>"
                     for kind, title in groups if ds.get(kind)))
-            main.append(self.describe_invite("data set"))
+            main.append(self.describe_invite("data set", ds.get("files")))
         main.append(self.cite_box(self.entry_citation(ds, "Data set")))
         links.append(("cite", "Cite"))
         if variables:

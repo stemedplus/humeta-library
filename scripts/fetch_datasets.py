@@ -35,6 +35,7 @@ from __future__ import annotations
 import argparse
 import html
 import json
+import os
 import re
 import sys
 import urllib.parse
@@ -43,6 +44,22 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import kcworks_lookup as K  # noqa: E402
+
+
+def _humeta_checkout() -> Path:
+    """A checkout of the HuMeta Portal, for the data card code it shares with the Library (oem/datacard.py):
+    $HUMETA_DIR, or HuMeta/ next to this repository, as for scripts/build_site.py."""
+    here = Path(__file__).resolve().parent.parent
+    for candidate in (os.environ.get("HUMETA_DIR"), here.parent / "HuMeta", here.parent / "humeta"):
+        if candidate and (Path(candidate) / "oem" / "datacard.py").is_file():
+            return Path(candidate).resolve()
+    raise SystemExit("fetch_datasets.py uses the HuMeta Portal's code. Clone https://github.com/stemedplus/HuMeta "
+                     "next to this repository, or set HUMETA_DIR to a checkout of it.")
+
+
+sys.path.insert(0, str(_humeta_checkout()))
+from oem import datacard as DC  # noqa: E402
+from oem.datacard import card_facts  # noqa: E402,F401  (used by humeta_links and entry)
 
 REPO = Path(__file__).resolve().parent.parent
 #: The STEMEd+ Library's Data subcollection (collection slug)
@@ -127,41 +144,6 @@ def humeta_links(record: dict) -> dict:
     }
 
 
-def card_facts(record: dict) -> dict:
-    """What a data card says about how the data was collected, who took part, and how to use it responsibly: term
-    ids from the HuMeta vocabularies (the site shows their labels) and the depositor's own short texts. Only what
-    the deposit's humeta.json says; nothing is inferred."""
-    study = record.get("study") or {}
-    design, evidence = study.get("design") or {}, study.get("evidence") or {}
-    population, ethics = study.get("population") or {}, study.get("ethics") or {}
-    care = study.get("care") or {}
-
-    def terms(node: dict, key: str) -> list:
-        return [str(v) for v in node.get(key) or [] if v]
-
-    def text(node: dict, key: str) -> str:
-        return str(node.get(key) or "").strip()
-
-    return {
-        "research_questions": text(design, "research_questions"),
-        "framework_description": text(design, "framework_description"),
-        "data_collection_methods": terms(evidence, "data_collection_methods"),
-        "analysis_methods": terms(evidence, "analysis_methods"),
-        "unit_of_analysis": terms(design, "unit_of_analysis"),
-        "sampling_procedure": terms(design, "sampling_procedure"),
-        "locale": terms(study.get("context") or {}, "locale"),
-        "population_description": text(population, "description"),
-        "human_participants": text(population, "human_participants"),
-        "human_subjects_review": text(ethics, "human_subjects_review"),
-        "consent": text(ethics, "consent"),
-        "identifiability": text(ethics, "identifiability"),
-        "access_level": text(ethics, "access_level"),
-        "sensitivity_flags": terms(ethics, "sensitivity_flags"),
-        "governance_notes": text(ethics, "governance_notes"),
-        "indigenous_data": text(care, "indigenous_data"),
-    }
-
-
 def _profile_doi(record: dict) -> str | None:
     """The study DOI a HuMeta profile records (set when the study was registered), lower-cased."""
     ident = (record.get("resource") or {}).get("identifier") or {}
@@ -200,14 +182,9 @@ def read_dictionary(record_id: str, files: list[str], fetch_text) -> tuple[str, 
         return "", ""
 
 
-#: How HuMeta's README lists calculated scores: "* **Name** (Construct): Method. Details. Score column: `col`."
-SCORE_LINE = re.compile(r"^\*\s+\*\*(?P<name>[^*]+)\*\*\s+\((?P<construct>[^)]*)\):\s*(?P<text>.*?)\s*"
-                        r"(?:Score column:\s*`(?P<column>[^`]+)`\.?)?\s*$")
-
-
 def read_score_notes(record_id: str, files: list[str], fetch_text) -> list[dict]:
-    """How the deposit's calculated scores are worked out, from the "How measure scores are determined" section of the
-    README that HuMeta writes: [{name, construct, text, column}]. [] if there is no such README or section."""
+    """How the deposit's calculated scores are worked out, from the README that HuMeta writes (oem.datacard.score_notes):
+    [{name, construct, text, column}]. [] if there is no README or no such section."""
     name = next((f for f in files if f.lower() == "readme.md"), None)
     if not name:
         return []
@@ -215,14 +192,7 @@ def read_score_notes(record_id: str, files: list[str], fetch_text) -> list[dict]
         text = fetch_text(f"{K.API}/records/{record_id}/files/{urllib.parse.quote(name)}/content")[:MAX_DICTIONARY]
     except Exception:  # noqa: BLE001 - no README just means no score notes
         return []
-    section = re.search(r"^## How measure scores are determined\s*$(.*?)(?=^## |\Z)", text, re.M | re.S)
-    out = []
-    for line in (section.group(1) if section else "").splitlines():
-        m = SCORE_LINE.match(line.strip())
-        if m:
-            out.append({"name": m["name"].strip(), "construct": m["construct"].strip(),
-                        "text": m["text"].strip().rstrip("."), "column": (m["column"] or "").strip()})
-    return out
+    return DC.score_notes(text)
 
 
 def entry(record: dict, fetch, fetch_text=K.get_text) -> dict:
