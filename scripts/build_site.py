@@ -350,6 +350,74 @@ class Site:
         return f'<a href="{root}{self.url("constructs", cid)}">{h(c["label"])}</a>' if c else h(cid)
 
     # ---------- instruments
+    # ---------- cards: the shared layout of instrument, study, and dataset pages
+    @staticmethod
+    def card_header(crumb: str, title: str, byline: str, badges: list[tuple[str, str]],
+                    buttons: list[tuple[str, str, bool]], flag: str = "") -> str:
+        """Title block: breadcrumb, an optional flag (such as "Made-up example"), byline, fact badges, and buttons
+        (href, text, primary). Badge values are HTML; empty badges are left out."""
+        badge_html = "".join(f'<span class="badge"><strong>{h(k)}</strong> {v}</span>' for k, v in badges if v)
+        button_html = "".join(f'<a class="btn{"" if primary else " secondary"}" href="{h(href)}">{h(text)}</a>'
+                              for href, text, primary in buttons)
+        return (f'{crumb}<div class="card-head"><div class="card-title">'
+                + (f'<p class="card-flag">{h(flag)}</p>' if flag else "")
+                + f'<h1>{h(title)}</h1>'
+                + (f'<p class="byline">{h(byline)}</p>' if byline else "")
+                + (f'<div class="badges">{badge_html}</div>' if badge_html else "")
+                + f'</div><div class="card-actions">{button_html}</div></div>')
+
+    @staticmethod
+    def tag_panel(groups: list[tuple[str, list[str]]]) -> str:
+        """The tag panel under the title: (heading, chips as HTML) for each group; empty groups are left out."""
+        cols = [f'<div><h2 class="tag-h">{h(name)}</h2><div class="tag-chips">'
+                + "".join(f'<span class="tag-chip">{c}</span>' for c in chips) + "</div></div>"
+                for name, chips in groups if chips]
+        return f'<div class="tag-panel">{"".join(cols)}</div>' if cols else ""
+
+    @staticmethod
+    def jump_row(links: list[tuple[str, str]]) -> str:
+        """The row of section links (anchor, text): one page, so every section stays searchable and prints whole."""
+        return ('<nav class="jump" aria-label="On this page">'
+                + "".join(f'<a href="#{h(a)}">{h(t)}</a>' for a, t in links) + "</nav>")
+
+    @staticmethod
+    def card_body(main: list[str], aside: list[str]) -> str:
+        return (f'<div class="card-body"><div class="card-main">{"".join(main)}</div>'
+                f'<aside class="card-side">{"".join(aside)}</aside></div>')
+
+    @staticmethod
+    def side_box(title: str, body: str) -> str:
+        return f'<section class="side-box"><h2>{h(title)}</h2>{body}</section>' if body else ""
+
+    @staticmethod
+    def completeness(checks: list[tuple[str, bool, str]], action_href: str, action_text: str) -> str:
+        """An invitation, never a score: (section, filled in?, what would fill it) for each section of the card.
+        Lists what is still missing; when nothing is, says so briefly."""
+        missing = [(name, how) for name, ok, how in checks if not ok]
+        if not missing:
+            return ('<section class="side-box complete"><h2>This card is complete</h2><p class="note">Every section is filled '
+                    f'in. Something out of date? <a href="{h(action_href)}">{h(action_text)}</a>.</p></section>')
+        items = "".join(f'<li><strong>{h(name)}</strong>: {h(how)}</li>' for name, how in missing)
+        return (f'<section class="side-box invite"><h2>Help complete this card</h2><p class="note">Still missing:</p>'
+                f'<ul>{items}</ul><a class="btn secondary block" href="{h(action_href)}">{h(action_text)}</a></section>')
+
+    @staticmethod
+    def cite_box(text: str) -> str:
+        return (f'<h2 id="cite">How to cite</h2><p class="cite-box">{text}</p>' if text
+                else '<h2 id="cite">How to cite</h2><p class="note">No citation recorded yet.</p>')
+
+    @staticmethod
+    def apa_names(creators: list[str]) -> str:
+        """Creators as an APA reference lists them, from "Family, Given" names: "Family, G., & Family, G."."""
+        names = []
+        for c in creators:
+            family, _, given = str(c).partition(",")
+            initials = " ".join(p[0] + "." for p in given.replace(".", " ").split() if p)
+            names.append(f"{family.strip()}, {initials}" if initials else family.strip())
+        if len(names) > 1:
+            return ", ".join(names[:-1]) + ", & " + names[-1]
+        return names[0] if names else ""
+
     def instrument_page(self, inst: dict) -> None:
         root = "../../"
         iid = inst["id"]
@@ -359,17 +427,14 @@ class Site:
         text_ok = bool(access.get("item_text_shareable"))
         key_ok = bool(access.get("answer_key_shareable"))
         title = inst["name"] + (f" ({inst['acronym']})" if inst.get("acronym") else "")
-        parts = [f'<p class="crumb"><a href="{root}#instrument">Instruments</a></p>',
-                 f'<h1>{h(title)}</h1>',
-                 f'<div class="tags"><span class="tag k">{h(label(inst.get("instrument_type")))}</span>{status_tag(review.get("status"))}</div>',
-                 f'<p class="lead">{h(inst.get("description"))}</p>']
-
+        oc = inst.get("original_citation") or {}
+        year = (re.search(r"\((\d{4})", oc.get("text") or "") or [None, ""])[1]
+        developers = "; ".join(d.get("name", "") for d in inst.get("developers") or [] if d.get("name"))
+        versions = inst.get("versions", [])
+        page = self.url("instruments", iid)
+        fix = correction_url(title, LIBRARY_SITE_URL + page)
         method = inst.get("data_collection_method") or IM.DATA_COLLECTION_METHOD.get(inst.get("instrument_type"))
-        facts = [("Gathers data about", ", ".join(self.term("participant_role", r) for r in inst.get("participants", []))),
-                 ("Data collection", self.term("data_collection_method", method) if method else ""),
-                 ("Education levels", ", ".join(self.term("education_level", x) for x in inst.get("education_levels", []))),
-                 ("Settings", ", ".join(self.term("learning_environment", x) for x in inst.get("settings", []))),
-                 ("Disciplines", ", ".join(self.disc(d) for d in inst.get("disciplines", []))),
+        facts = [("Disciplines", ", ".join(self.disc(d) for d in inst.get("disciplines", []))),
                  ("Variable prefix", f'<code>{h(inst.get("variable_prefix"))}</code>')]
         related = [r for r in inst.get("related_instrument_ids", []) if r in self.lib.instruments]
         if related:
@@ -384,8 +449,40 @@ class Site:
         if n_vars:
             facts.append(("Variables in datasets", f'<a href="{root}variables/?instrument={h(inst["id"])}">{n_vars} '
                                                     f'variable{"s" if n_vars != 1 else ""} across datasets</a>'))
-        parts.append(self.facts(facts, raw_keys={"Variable prefix", "Related instruments", "Included in",
-                                                 "Variables in datasets"}))
+        ev = self.lib.evidence_for(iid)
+        cons = inst.get("construct_ids", [])
+        studies, datasets = self.studies_with("instruments", iid), self.datasets_with("instruments", iid)
+        files = [(vid, rec) for (i, vid), rec in self.lib.item_files.items() if i == iid]
+        head = [self.card_header(
+            f'<p class="crumb"><a href="{root}#instrument">Instruments</a></p>', title,
+            " · ".join(x for x in (developers, year) if x),
+            [("Type", h(label(inst.get("instrument_type")))), ("Review", status_tag(review.get("status"))),
+             ("Versions", str(len(versions)) if versions else ""), ("Access", h(label(access.get("access_type"))))],
+            [("#access", "How to get it", True), ("#cite", "Cite", False)]),
+            self.tag_panel([
+                ("What it measures", [self.clink(c, root) for c in cons]),
+                ("Who it's for", [h(self.term("participant_role", r)) for r in inst.get("participants", [])]
+                 + [h(self.term("education_level", x)) for x in inst.get("education_levels", [])]),
+                ("How it collects data", ([h(self.term("data_collection_method", method))] if method else [])
+                 + [h(self.term("learning_environment", x)) for x in inst.get("settings", [])])]),
+            self.jump_row([("about", "About"), ("evidence", f"Evidence ({len(ev)})"), ("access", "How to get it")]
+                          + ([("versions", f"Versions ({len(versions)})")] if versions else [])
+                          + ([("items", "Items")] if files else [])
+                          + ([("used", f"Used in ({len(studies) + len(datasets)})")] if studies or datasets else [])
+                          + [("cite", "Cite")])]
+        aside = [self.completeness(
+            [("Description", bool(inst.get("description")), "a short description of what it is and what it's for"),
+             ("What it measures", bool(cons), "the constructs it measures"),
+             ("Who it's for", bool(inst.get("participants") or inst.get("education_levels")), "who answers it, and at what level"),
+             ("How it was developed", bool(inst.get("development")), "the theory or definition it was built from"),
+             ("Evidence", bool(ev), "published reliability or validity results"),
+             ("How to get it", bool(access.get("access_type")) and access.get("access_type") != "unclear",
+              "where to get it and on what terms"),
+             ("How to cite", bool(oc.get("text")), "the original publication")],
+            fix, "Suggest an addition or correction"),
+            self.side_box("At a glance", self.facts(facts, raw_keys={"Variable prefix", "Related instruments", "Included in",
+                                                                     "Variables in datasets"}))]
+        parts = [f'<h2 id="about">About</h2><p class="lead">{h(inst.get("description"))}</p>']
 
         # how it was developed
         dev = inst.get("development") or {}
@@ -443,7 +540,6 @@ class Site:
         parts.append(self.commons_section(inst, root))
 
         # versions
-        versions = inst.get("versions", [])
         if versions:
             parts.append('<h2 id="versions">Versions</h2>')
             rows = []
@@ -481,7 +577,6 @@ class Site:
             parts.append(self.table(["Dimension", "Basis", "Constructs", "Items"], rows))
 
         # evidence
-        ev = self.lib.evidence_for(iid)
         parts.append('<h2 id="evidence">Reliability and validity evidence</h2>')
         if ev:
             vlabels = {v["version_id"]: v.get("label", v["version_id"]) for v in versions}
@@ -513,24 +608,24 @@ class Site:
             parts.append("<p>No evidence records yet.</p>")
 
         # items
-        files = [(vid, rec) for (i, vid), rec in self.lib.item_files.items() if i == iid]
         if files:
             parts.append('<h2 id="items">Items</h2>')
             for vid, rec in sorted(files):
                 vlabel = next((v.get("label", vid) for v in versions if v["version_id"] == vid), vid)
                 parts.append(self.items_block(inst, vid, vlabel, rec, text_ok, key_ok))
 
-        parts.append(self.studies_section(self.studies_with("instruments", iid), root, "this instrument"))
-        parts.append(self.datasets_section(self.datasets_with("instruments", iid), root, "this instrument"))
+        if studies or datasets:
+            parts.append('<div id="used">' + self.studies_section(studies, root, "this instrument")
+                         + self.datasets_section(datasets, root, "this instrument") + "</div>")
         # review and sources
         if review.get("needs_check"):
             parts.append('<h2 id="open">Open questions</h2><p class="note">Things a reviewer still needs to check in this record.</p><ul>'
                          + "".join(f"<li>{h(q)}</li>" for q in review["needs_check"]) + "</ul>")
-        oc = inst.get("original_citation") or {}
+        parts.append(self.cite_box((h(oc["text"]) + doi_link(oc.get("doi")) + (f' {ext(oc["url"], "Link")}' if oc.get("url") else ""))
+                                   if oc.get("text") else ""))
+        parts.append('<p class="note">Cite the original publication when you use the instrument; cite a version\'s own '
+                     'publication (under Versions) when you used that version.</p>')
         parts.append('<h2 id="sources">Sources</h2>')
-        if oc.get("text"):
-            parts.append(f'<p><strong>Original citation:</strong> {h(oc["text"])}{doi_link(oc.get("doi"))}'
-                         + (f' {ext(oc["url"], "Link")}' if oc.get("url") else "") + "</p>")
         if inst.get("metadata_code"):
             parts.append(f'<p><strong>HuMeta metadata code:</strong> <code>{h(inst["metadata_code"])}</code> '
                          '<span class="note">(the measure part of Construct_Measure_Item_Target codes; never changes)</span></p>')
@@ -551,10 +646,10 @@ class Site:
         parts.append(self.record_footer("instrument record", f"data/instruments/{iid}.json", root,
                                          extra=(f' · <a href="{root}data/evidence/{iid}.json">Evidence (JSON)</a>' if ev else "")
                                          + f' · <a href="{root}data/datacite/{iid}.json">DataCite metadata (JSON)</a>',
-                                         name=title, page=self.url("instruments", iid)))
+                                         name=title, page=page))
         ld = json.dumps(IM.to_schema_org(self.lib, iid, self.profile), ensure_ascii=False).replace("</", "<\\/")
         parts.append(f'<script type="application/ld+json">{ld}</script>')
-        self.write_page(self.url("instruments", iid), title, "\n".join(parts), inst.get("description", ""))
+        self.write_page(page, title, "".join(head) + self.card_body(parts, aside), inst.get("description", ""))
 
     def items_block(self, inst: dict, vid: str, vlabel: str, rec: dict, text_ok: bool, key_ok: bool) -> str:
         iid = inst["id"]
@@ -1155,38 +1250,120 @@ class Site:
 
     def study_page(self, st: dict) -> None:
         root = "../../"
-        parts = ['<p class="crumb"><a href="../">Studies</a></p>', f'<h1>{h(st["title"])}</h1>',
-                 '<div class="tags"><span class="tag k">STEMEd+ Library</span><span class="tag k">Registered study</span>'
-                 + ('<span class="tag ok">HuMeta profile</span>' if st.get("has_humeta") else "") + "</div>"]
-        if st.get("description"):
-            parts.append(f'<p class="lead">{h(st["description"])}</p>')
-        parts.append(f'<p class="cta"><a class="btn" href="{h(st["url"])}">See the registration in the STEMEd+ Library</a></p>')
-        facts = [("Study team", ", ".join(st.get("creators") or [])), ("Registered", st.get("date")),
-                 ("DOI", st.get("doi")), ("Topic", st.get("topic")),
-                 ("Disciplines", ", ".join(self.disc(x) for x in st.get("disciplines") or [])),
-                 ("Education levels", ", ".join(self.term("education_level", x) for x in st.get("education_levels") or [])),
-                 ("Participants", ", ".join(self.term("participant_role", x) for x in st.get("participant_roles") or [])),
-                 ("Study design", ", ".join(self.term("study_design", x) for x in st.get("study_designs") or [])),
-                 ("Sample size (planned or actual)", str(st["sample_size"]) if st.get("sample_size") else ""),
-                 ("Keywords", ", ".join(st.get("keywords") or []))]
-        parts.append(self.facts(facts))
-        groups = [("instruments", "Instruments"), ("constructs", "Constructs"), ("frameworks", "Theories and lenses")]
-        if any(st.get(k) for k, _ in groups):
-            parts.append('<h2 id="connects">Connects to the HuMeta Library</h2>')
-            for kind, title in groups:
-                if st.get(kind):
-                    parts.append(f"<h3>{h(title)}</h3><ul>" + "".join(f"<li>{self.linked(kind, x, root)}</li>" for x in st[kind]) + "</ul>")
+        page = self.url("studies", st["id"])
+        terms = lambda vocab, key: [self.term(vocab, x) for x in st.get(key) or []]  # noqa: E731
+        one = lambda vocab, key: self.term(vocab, st.get(key)) if st.get(key) else ""  # noqa: E731
         data = [d for d in self.datasets if self.study_of(d) is st]
+        own = [c["label"] for c in st.get("humeta_constructs") or [] if c.get("label") and not c.get("construct_id")]
+        year = (st.get("date") or "")[:4]
+        head = [self.card_header(
+            '<p class="crumb"><a href="../">Studies</a></p>', st["title"],
+            " · ".join(x for x in ("; ".join(st.get("creators") or []), f"Registered {year}" if year else "") if x),
+            [("Type", "Registered study"), ("DOI", h(st.get("doi"))),
+             ("Participants", f'{st["sample_size"]} planned or actual' if st.get("sample_size") else ""),
+             ("Data sets", str(len(data)) if data else "")],
+            [(st["url"], "See the registration", True), ("#cite", "Cite", False)],
+            flag="Made-up example" if "made-up example" in (st.get("title") or "").lower() else ""),
+            self.tag_panel([
+                ("What it measures", [self.linked("constructs", c, root) for c in st.get("constructs") or []] + [h(x) for x in own]),
+                ("Who takes part", [h(x) for x in terms("participant_role", "participant_roles")
+                                    + terms("education_level", "education_levels")]),
+                ("How data are collected", [h(x) for x in terms("data_collection_method", "data_collection_methods")
+                                            + terms("study_design", "study_designs")])])]
+        if not st.get("has_humeta"):
+            # No HuMeta description: a short card, with an invitation where the missing sections would be
+            main = [f'<h2 id="summary">Summary</h2><p class="lead">{h(st.get("description")) or "No summary yet."}</p>',
+                    '<section class="empty-card"><h2>Describe this study with HuMeta</h2><p>This registration has no HuMeta '
+                    'description yet, so this card can\'t say what the study measures, how data are collected, or who takes '
+                    f'part. The study team can add one in a few minutes with the <a href="{h(PORTAL_URL)}">HuMeta Portal</a>, '
+                    'then add the file it makes (<code>humeta.json</code>) to the registration.</p></section>']
+            if data:
+                main.append('<h2 id="datasets">Data sets from this study</h2><ul>' + "".join(
+                    f'<li><a href="{root}{self.url("datasets", d["id"])}">{h(d["title"])}</a></li>' for d in data) + "</ul>")
+            main.append(self.cite_box(self.study_citation(st)))
+            main.append(self.correction_note())
+            head.append(self.jump_row([("summary", "Summary")] + ([("datasets", f"Data sets ({len(data)})")] if data else [])
+                                      + [("cite", "Cite")]))
+            self.write_page(page, st["title"], "".join(head) + self.card_body(main, []), st.get("description", ""))
+            return
+
+        questions = st.get("research_questions") or ""
+        frameworks = [self.linked("frameworks", f, root) for f in st.get("frameworks") or []]
+        collected = self.facts([
+            ("Methods", ", ".join(terms("data_collection_method", "data_collection_methods"))),
+            ("Design", ", ".join(terms("study_design", "study_designs"))),
+            ("Sampling", ", ".join(terms("sampling_procedure", "sampling_procedure"))),
+            ("Unit of analysis", ", ".join(terms("unit_of_analysis", "unit_of_analysis"))),
+            ("Setting", ", ".join(terms("locale", "locale"))),
+            ("Analysis", ", ".join(terms("analysis_method", "analysis_methods"))),
+            ("Instruments", ", ".join(self.linked("instruments", i, root) for i in st.get("instruments") or []))],
+            raw_keys={"Instruments"})
+        who = self.facts([
+            ("Participants", ", ".join(terms("participant_role", "participant_roles"))),
+            ("Education levels", ", ".join(terms("education_level", "education_levels"))),
+            ("How they take part", one("human_participants", "human_participants")),
+            ("Number (planned or actual)", str(st["sample_size"]) if st.get("sample_size") else "")])
+        care = [x for x in (
+            f"Ethics review: {one('human_subjects_review', 'human_subjects_review')}." if st.get("human_subjects_review") else "",
+            f"Consent: {one('consent', 'consent')}." if st.get("consent") else "",
+            f"Sharing: {one('consent_for_sharing', 'consent_for_sharing')}." if st.get("consent_for_sharing") else "",
+            f"Shared data are {one('identifiability', 'identifiability').lower()}." if st.get("identifiability") else "",
+            f"Access: {one('access_level', 'access_level')}." if st.get("access_level") else "",
+            ("Contains, so check before reuse: " + ", ".join(t.lower() for t in terms("sensitivity_flag", "sensitivity_flags")) + ".")
+            if st.get("sensitivity_flags") else "",
+            f"Indigenous data: {one('indigenous_data', 'indigenous_data')}." if st.get("indigenous_data") else "",
+            st.get("governance_notes") or "") if x]
+        main = [f'<h2 id="summary">Summary</h2><p class="lead">{h(st.get("description")) or "No summary yet."}</p>',
+                '<h2 id="questions">What it asks</h2>'
+                + (f"<p>{h(questions)}</p>" if questions else '<p class="note">No research questions recorded.</p>')
+                + (f'<p>{h(st["framework_description"])}</p>' if st.get("framework_description") else "")
+                + (f'<p><strong>Theories and lenses:</strong> {", ".join(frameworks)}</p>' if frameworks else ""),
+                '<h2 id="collected">How data are collected</h2>' + (collected if collected != '<dl class="facts"></dl>'
+                                                                     else '<p class="note">Not recorded yet.</p>'),
+                '<h2 id="who">Who takes part</h2>' + (f'<p>{h(st["population_description"])}</p>' if st.get("population_description") else "")
+                + (who if who != '<dl class="facts"></dl>' else ""),
+                '<h2 id="responsible">Using the data responsibly</h2>'
+                + ("<ul>" + "".join(f"<li>{h(x)}</li>" for x in care) + "</ul>" if care else '<p class="note">Not recorded yet.</p>')]
         if data:
-            parts.append('<h2 id="datasets">Datasets from this study</h2><ul>'
-                         + "".join(f'<li><a href="{root}{self.url("datasets", d["id"])}">{h(d["title"])}</a>'
-                                   f'<span class="note">: {h(self.dataset_byline(d))}</span></li>' for d in data) + "</ul>")
+            main.append('<h2 id="datasets">Data sets from this study</h2><ul>'
+                        + "".join(f'<li><a href="{root}{self.url("datasets", d["id"])}">{h(d["title"])}</a>'
+                                  f'<span class="note">: {h(self.dataset_byline(d))}</span></li>' for d in data) + "</ul>")
         if st.get("related"):
-            parts.append('<h2 id="works">Related works</h2><ul>' + "".join(
+            main.append('<h2 id="works">Related works</h2><ul>' + "".join(
                 f"<li>{doi_link(r) if r.startswith('10.') else ext(r)}</li>" for r in st["related"]) + "</ul>")
-        parts.append('<p class="note">Listed from the registration\'s public record in the STEMEd+ Library. To correct it, edit '
-                     'the deposit in the STEMEd+ Commons Library (or add a new version); this page updates within a day.</p>')
-        self.write_page(self.url("studies", st["id"]), st["title"], "\n".join(parts), st.get("description", ""))
+        main.append(self.cite_box(self.study_citation(st)))
+        main.append(self.correction_note())
+        head.append(self.jump_row([("summary", "Summary"), ("questions", "What it asks"), ("collected", "How collected"),
+                                   ("who", "Who takes part"), ("responsible", "Responsible use")]
+                                  + ([("datasets", f"Data sets ({len(data)})")] if data else []) + [("cite", "Cite")]))
+        aside = [self.completeness(
+            [("Summary", bool(st.get("description")), "a short summary in the registration's description"),
+             ("What it asks", bool(questions), "the research questions (HuMeta Module 1)"),
+             ("How data are collected", bool(st.get("data_collection_methods") or st.get("study_designs")),
+              "methods and design (HuMeta Module 1)"),
+             ("Who takes part", bool(st.get("population_description") or st.get("participant_roles")),
+              "who takes part (HuMeta Module 1)"),
+             ("Using the data responsibly", bool(care), "ethics review, consent and sharing (HuMeta Module 1)"),
+             ("How to cite", bool(st.get("doi")), "a DOI, which the STEMEd+ Library gives when the registration is published")],
+            PORTAL_URL, "Update this card in HuMeta"),
+            self.side_box("At a glance", self.facts([
+                ("Topic", st.get("topic")), ("Disciplines", ", ".join(self.disc(x) for x in st.get("disciplines") or [])),
+                ("License", "; ".join(st.get("licenses") or [])), ("Keywords", ", ".join(st.get("keywords") or []))]))]
+        self.write_page(page, st["title"], "".join(head) + self.card_body(main, aside), st.get("description", ""))
+
+    def study_citation(self, st: dict) -> str:
+        """APA-style reference for a registered study."""
+        names = self.apa_names(st.get("creators") or [])
+        year = (st.get("date") or "")[:4] or "n.d."
+        doi = st.get("doi")
+        return (f'{h(names)} ({h(year)}). <em>{h(st["title"])}</em> [Registered study]. STEMEd+ Commons Library. '
+                + (f'<a href="https://doi.org/{h(doi)}">https://doi.org/{h(doi)}</a>' if doi else h(st.get("url"))))
+
+    @staticmethod
+    def correction_note() -> str:
+        return ('<p class="note">This card shows only what the registration\'s public record and its <code>humeta.json</code> '
+                'say. To correct it, edit the deposit in the STEMEd+ Commons Library (or add a new version); this page updates '
+                'within a day.</p>')
 
     def studies_page(self) -> None:
         rows = sorted(self.studies, key=lambda d: (d.get("date") or ""), reverse=True)

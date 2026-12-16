@@ -374,3 +374,73 @@ def test_page_script_matches_the_portal_for_doi_instruments(tmp_path):
               "process.stdout.write(JSON.stringify(r.comparability));")
     js = json.loads(subprocess.run(["node", "-e", script], capture_output=True, text=True, check=True).stdout)
     assert js == py["comparability"] and any("doi:10.1234/b.2019" in n for n in js)
+
+
+def _jump_links_land(page: str) -> None:
+    nav = re.search(r'<nav class="jump"[^>]*>(.*?)</nav>', page, re.S)
+    assert nav, "the card has a row of section links"
+    for anchor in re.findall(r'href="#([^"]+)"', nav.group(1)):
+        assert f'id="{anchor}"' in page, anchor
+
+
+def test_instrument_pages_are_cards(site):
+    for iid, inst in load().instruments.items():
+        page = (site / "instruments" / B.slug(iid) / "index.html").read_text(encoding="utf-8")
+        assert '<div class="card-head">' in page and 'class="tag-panel"' in page and 'id="cite"' in page
+        _jump_links_land(page)
+        # the completeness box invites, never scores
+        assert ("Help complete this card" in page) or ("This card is complete" in page)
+        assert not re.search(r"\d+ of \d+ sections", page)
+        if (inst.get("original_citation") or {}).get("text"):
+            assert B.h(inst["original_citation"]["text"]) in page
+
+
+def test_card_completeness_lists_only_what_is_missing():
+    box = B.Site.completeness([("Summary", True, "a summary"), ("Evidence", False, "published results")], "#fix", "Suggest")
+    assert "Help complete this card" in box and "published results" in box and "a summary" not in box
+    assert "This card is complete" in B.Site.completeness([("Summary", True, "a summary")], "#fix", "Suggest")
+
+
+def test_apa_names():
+    assert B.Site.apa_names(["Example, Rosa", "Sample, Sam"]) == "Example, R., & Sample, S."
+    assert B.Site.apa_names(["Libarkin, J. C."]) == "Libarkin, J. C."
+
+
+#: A registered study as the daily index lists it (scripts/fetch_datasets.py), for the made-up ice cream study
+ICE_CREAM_STUDY = {
+    "id": "icecr-00001", "doi": "10.17613/icecr-00001", "url": "https://doi.org/10.17613/icecr-00001",
+    "title": "Love for Ice Cream among First-Year College Students (made-up example)",
+    "creators": ["Example, Rosa", "Sample, Sam"], "date": "2026-12-16", "resource_type": "Other",
+    "description": "How much first-year students love ice cream, and which flavors they like.",
+    "licenses": ["Creative Commons Attribution 4.0"], "files_public": True, "has_humeta": True,
+    "instruments": [], "versions": [], "constructs": [], "frameworks": [], "disciplines": [], "fields": ["education"],
+    "education_levels": ["bachelors"], "participant_roles": ["students"], "study_designs": ["cross_sectional"],
+    "sample_size": 20, "topic": "Ice cream", "keywords": ["ice cream"], "related": [], "profile_doi": "",
+    "humeta_constructs": [{"label": "Love for ice cream"}, {"label": "Favorite ice cream flavors"}],
+    "research_questions": "How much do first-year students love ice cream?", "framework_description": "",
+    "data_collection_methods": ["survey"], "analysis_methods": ["statistical"], "unit_of_analysis": ["individual"],
+    "sampling_procedure": ["convenience"], "locale": [],
+    "population_description": "Twenty pretend first-year students at a pretend university.",
+    "human_participants": "direct", "human_subjects_review": "exempt", "consent": "informed_consent",
+    "consent_for_sharing": "broad_sharing", "identifiability": "deidentified", "access_level": "open",
+    "sensitivity_flags": [], "governance_notes": "", "indigenous_data": "no",
+}
+
+
+def test_study_cards(tmp_path):
+    bare = {**{k: v for k, v in ICE_CREAM_STUDY.items() if k in ("url", "creators", "date", "licenses", "files_public")},
+            "id": "plain-00002", "doi": "", "title": "A study with no HuMeta description", "description": "",
+            "has_humeta": False}
+    studies = tmp_path / "studies.json"
+    studies.write_text(json.dumps({"format": "humeta-study-index", "studies": [ICE_CREAM_STUDY, bare]}), encoding="utf-8")
+    out = tmp_path / "site"
+    B.main(["--out", str(out), "--datasets", str(tmp_path / "missing.json"), "--studies", str(studies)])
+    page = (out / "studies" / "icecr-00001" / "index.html").read_text(encoding="utf-8")
+    _jump_links_land(page)
+    assert "Made-up example" in page and "Love for ice cream" in page and "Survey or questionnaire" in page
+    assert "Twenty pretend first-year students" in page and "Exempt determination" in page
+    assert "Example, R., &amp; Sample, S. (2026). <em>Love for Ice Cream" in page
+    assert "This card is complete" in page
+    short = (out / "studies" / "plain-00002" / "index.html").read_text(encoding="utf-8")
+    _jump_links_land(short)
+    assert "Describe this study with HuMeta" in short and 'id="responsible"' not in short
