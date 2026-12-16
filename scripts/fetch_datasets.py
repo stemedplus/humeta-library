@@ -123,6 +123,42 @@ def humeta_links(record: dict) -> dict:
         "sample_size": population.get("sample_size"),
         "topic": (study.get("design") or {}).get("topic"),
         "profile_doi": _profile_doi(record),
+        **card_facts(record),
+    }
+
+
+def card_facts(record: dict) -> dict:
+    """What a data card says about how the data was collected, who took part, and how to use it responsibly: term
+    ids from the HuMeta vocabularies (the site shows their labels) and the depositor's own short texts. Only what
+    the deposit's humeta.json says; nothing is inferred."""
+    study = record.get("study") or {}
+    design, evidence = study.get("design") or {}, study.get("evidence") or {}
+    population, ethics = study.get("population") or {}, study.get("ethics") or {}
+    care = study.get("care") or {}
+
+    def terms(node: dict, key: str) -> list:
+        return [str(v) for v in node.get(key) or [] if v]
+
+    def text(node: dict, key: str) -> str:
+        return str(node.get(key) or "").strip()
+
+    return {
+        "research_questions": text(design, "research_questions"),
+        "framework_description": text(design, "framework_description"),
+        "data_collection_methods": terms(evidence, "data_collection_methods"),
+        "analysis_methods": terms(evidence, "analysis_methods"),
+        "unit_of_analysis": terms(design, "unit_of_analysis"),
+        "sampling_procedure": terms(design, "sampling_procedure"),
+        "locale": terms(study.get("context") or {}, "locale"),
+        "population_description": text(population, "description"),
+        "human_participants": text(population, "human_participants"),
+        "human_subjects_review": text(ethics, "human_subjects_review"),
+        "consent": text(ethics, "consent"),
+        "identifiability": text(ethics, "identifiability"),
+        "access_level": text(ethics, "access_level"),
+        "sensitivity_flags": terms(ethics, "sensitivity_flags"),
+        "governance_notes": text(ethics, "governance_notes"),
+        "indigenous_data": text(care, "indigenous_data"),
     }
 
 
@@ -199,6 +235,8 @@ def entry(record: dict, fetch, fetch_text=K.get_text) -> dict:
         "study_designs": links.get("study_designs", []),
         "sample_size": links.get("sample_size"),
         "topic": links.get("topic") or "",
+        # For the data card: how it was collected, who took part, responsible use (empty without a humeta.json)
+        **{k: links.get(k, [] if isinstance(v, list) else "") for k, v in card_facts({}).items()},
         "keywords": [k for k in keywords if not KEYWORD.match(k) and not DOI_KEYWORD.match(k)],
         "related": _unique((r.get("identifier") or "") for r in md.get("related_identifiers") or []),
         # The study this deposit belongs to: the DOI in its humeta.json (a dataset deposited after the study was
@@ -207,7 +245,7 @@ def entry(record: dict, fetch, fetch_text=K.get_text) -> dict:
         # For the variable catalog: file names (no contents), the constructs as the study names them, sharing consent,
         # and the data dictionary's text (the site builder parses it and drops it from the published index)
         "files": s["files"],
-        "humeta_constructs": [{k: c.get(k) for k in ("label", "construct_id", "instrument_id") if c.get(k)}
+        "humeta_constructs": [{k: c.get(k) for k in ("label", "construct_id", "instrument_id", "definition") if c.get(k)}
                               for c in ((humeta or {}).get("study") or {}).get("constructs") or []],
         "consent_for_sharing": ethics.get("consent_for_sharing") or "",
         "metadata_file": dictionary,
