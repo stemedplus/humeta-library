@@ -192,3 +192,13 @@ def test_card_facts_reach_the_index_and_are_empty_without_humeta_json(monkeypatc
     assert not without["has_humeta"]
     assert without["data_collection_methods"] == [] and without["population_description"] == ""
     assert set(F.card_facts({})) <= set(without)
+
+
+def test_score_notes_come_from_humetas_readme():
+    readme = (ROOT / "tests" / "ice_cream_README.md").read_text(encoding="utf-8")
+    notes = F.read_score_notes("icecr-00001", ["data.csv", "README.md"], lambda url: readme)
+    assert notes[0] == {"name": "Love for Ice Cream Scale", "construct": "Love for ice cream",
+                        "text": "Mean of items. Item 4 is reverse-scored", "column": "LICS_mean"}
+    assert notes[1]["column"] == "" and notes[1]["text"].startswith("No overall score")
+    assert F.read_score_notes("x", ["data.csv"], lambda url: readme) == []
+    assert F.read_score_notes("x", ["README.md"], lambda url: "# Just a title") == []
