@@ -161,3 +161,34 @@ def test_published_instruments_by_doi_from_humeta_json():
         {"identifier": "10.1177/0013916508318748", "identifier_type": "DOI", "relation": "IsCollectedBy"},
         {"identifier": "10.1080/13504622.2026.2708244", "identifier_type": "DOI", "relation": "IsSupplementTo"}]}})
     assert links["instrument_dois"] == ["10.1177/0013916508318748"]
+
+
+ICE_CREAM = __import__("json").loads((ROOT / "tests" / "ice_cream_humeta.json").read_text(encoding="utf-8"))
+
+
+def test_card_facts_come_from_humeta_json_only():
+    facts = F.card_facts(ICE_CREAM)
+    assert facts["data_collection_methods"] == ["survey"] and facts["sampling_procedure"] == ["convenience"]
+    assert facts["unit_of_analysis"] == ["individual"] and facts["analysis_methods"] == ["statistical"]
+    assert facts["population_description"].startswith("Twenty pretend first-year students")
+    assert facts["research_questions"].startswith("How much do first-year students love ice cream?")
+    assert (facts["human_subjects_review"], facts["consent"], facts["identifiability"], facts["access_level"]) == \
+        ("exempt", "informed_consent", "deidentified", "open")
+    assert facts["indigenous_data"] == "no" and facts["sensitivity_flags"] == [] and facts["governance_notes"] == ""
+
+
+def test_card_facts_reach_the_index_and_are_empty_without_humeta_json(monkeypatch):
+    def fetch(url):
+        if "/communities/stemedplus-data/records" in url:
+            return {"hits": {"hits": [record("icecr-00001"), record("plain-00002", files=("data.csv",))]}}
+        if url.endswith("/files/humeta.json/content"):
+            return ICE_CREAM
+        raise OSError(url)
+
+    with_card, without = F.build_index(fetch=fetch, fetch_text=lambda url: "")["datasets"]
+    assert with_card["data_collection_methods"] == ["survey"] and with_card["access_level"] == "open"
+    assert {"label": "Love for ice cream", "definition": "How much a person enjoys and seeks out ice cream."} \
+        in with_card["humeta_constructs"]
+    assert not without["has_humeta"]
+    assert without["data_collection_methods"] == [] and without["population_description"] == ""
+    assert set(F.card_facts({})) <= set(without)
