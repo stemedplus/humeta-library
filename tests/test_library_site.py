@@ -489,6 +489,7 @@ def test_dataset_cards(tmp_path):
     assert "Example, R., &amp; Sample, S. (2026). <em>Love for Ice Cream" in page and "[Data set]" in page
     assert 'id="variables"' in page and "Variables <span class=\"count\">(13)</span>" in page
     assert "This card is complete" in page
+    assert 'href="https://humeta.streamlit.app/?module=7&amp;card=icecr-00002"' in page  # Module 7 reads its humeta.json
     short = (out / "datasets" / "plain-00003" / "index.html").read_text(encoding="utf-8")
     _jump_links_land(short)
     assert "Describe this data set with HuMeta" in short and 'id="responsible"' not in short

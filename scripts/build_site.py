@@ -41,6 +41,7 @@ from datetime import date, datetime, timezone
 from email.utils import format_datetime
 from html import escape
 from pathlib import Path
+from urllib.parse import quote
 from xml.sax.saxutils import escape as xml_escape
 
 import contributors  # scripts/contributors.py, beside this file
@@ -1355,7 +1356,7 @@ class Site:
                   "who took part (HuMeta Module 7, Step 3)"),
                  ("Using the data responsibly", bool(self.care_items(ds)), "ethics review, consent and sharing"),
                  ("How to cite", bool(ds.get("doi")), "a DOI, which the STEMEd+ Library gives when the deposit is published")],
-                PORTAL_URL, "Update this card in HuMeta"))
+                f"{PORTAL_URL}?module=7&card={quote(did)}", "Update this card in HuMeta"))
         if shared:
             aside.append(self.side_box("Measured the same thing", "".join(
                 f'<p><a href="../{slug(o["id"])}/"><strong>{h(o["title"])}</strong></a><br>'
