@@ -444,3 +444,52 @@ def test_study_cards(tmp_path):
     short = (out / "studies" / "plain-00002" / "index.html").read_text(encoding="utf-8")
     _jump_links_land(short)
     assert "Describe this study with HuMeta" in short and 'id="responsible"' not in short
+
+
+ICE_CREAM_DATASET = {
+    **ICE_CREAM_STUDY, "id": "icecr-00002", "doi": "10.17613/icecr-00002", "url": "https://doi.org/10.17613/icecr-00002",
+    "title": "Love for Ice Cream among First-Year College Students: survey data (made-up example)",
+    "description": "Survey answers from 20 pretend first-year students.", "resource_type": "Dataset",
+    "files": ["ice-cream-data.csv", "humeta.json", "data-dictionary.csv", "README.md"],
+    "metadata_file": "data-dictionary.csv",
+    "metadata_csv": (ROOT / "tests" / "ice_cream_data_dictionary.csv").read_text(encoding="utf-8"),
+    "score_notes": [{"name": "Love for Ice Cream Scale", "construct": "Love for ice cream",
+                     "text": "Mean of items. Item 4 is reverse-scored", "column": "LICS_mean"},
+                    {"name": "Favorite ice cream flavors", "construct": "Favorite ice cream flavors",
+                     "text": "No overall score (items used separately)", "column": ""}],
+}
+
+
+def test_dictionary_groups_for_the_card():
+    groups = {g["group"]: g for g in B.dictionary_groups(ICE_CREAM_DATASET["metadata_csv"], ICE_CREAM_DATASET["score_notes"])}
+    assert list(groups) == ["Love for ice cream", "Favorite ice cream flavors", "Ice cream memories", "Common columns"]
+    love = groups["Love for ice cream"]
+    assert (love["columns"], love["count"]) == ("F–J", 5) and love["answers"] == "1 Strongly disagree … 5 Strongly agree"
+    assert love["scores"] == [("lics_mean", "Mean of items. Item 4 is reverse-scored")]
+    assert groups["Favorite ice cream flavors"]["answers"] == "Tick box: 1 chosen, 0 not"
+    assert groups["Favorite ice cream flavors"]["scores"] == [("", "No overall score (items used separately)")]
+    assert groups["Ice cream memories"]["answers"] == "Free text" and groups["Ice cream memories"]["free_text"] == ["ice_cream_memory"]
+    assert groups["Common columns"]["columns"] == "D–E"
+    assert B.dictionary_groups("name,label\nx,y\n") == []  # not a HuMeta data dictionary: the card lists variables instead
+
+
+def test_dataset_cards(tmp_path):
+    bare = {k: ICE_CREAM_DATASET[k] for k in ("url", "creators", "date", "licenses", "files_public")}
+    bare.update(id="plain-00003", doi="", title="A deposit with no HuMeta description", description="", has_humeta=False,
+                files=["data.csv"])
+    index = tmp_path / "datasets.json"
+    index.write_text(json.dumps({"format": "humeta-dataset-index", "datasets": [ICE_CREAM_DATASET, bare]}), encoding="utf-8")
+    out = tmp_path / "site"
+    B.main(["--out", str(out), "--datasets", str(index), "--studies", str(tmp_path / "none.json")])
+    page = (out / "datasets" / "icecr-00002" / "index.html").read_text(encoding="utf-8")
+    _jump_links_land(page)
+    assert "Made-up example" in page and "What&#x27;s in the data" in page
+    assert "<code>lics_mean</code>: Mean of items. Item 4 is reverse-scored" in page and "F–J (5)" in page
+    assert "Tick box: 1 chosen, 0 not" in page and "Free-text answers (ice_cream_memory)" in page
+    assert "Example, R., &amp; Sample, S. (2026). <em>Love for Ice Cream" in page and "[Data set]" in page
+    assert 'id="variables"' in page and "Variables <span class=\"count\">(13)</span>" in page
+    assert "This card is complete" in page
+    short = (out / "datasets" / "plain-00003" / "index.html").read_text(encoding="utf-8")
+    _jump_links_land(short)
+    assert "Describe this data set with HuMeta" in short and 'id="responsible"' not in short
+    assert "Help complete this card" not in short  # the invitation in the card takes its place

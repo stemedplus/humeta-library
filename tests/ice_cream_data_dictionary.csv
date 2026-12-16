@@ -1,0 +1,14 @@
+column,original_header,humeta_variable,metadata_code,label,construct,type,values,item_wording,sensitivity,instrument,instrument_doi,notes
+D,ResponseId,participant_id,,Participant ID,Standard variable,text,,,none,,,
+E,Age,age,,Age in years,Standard variable,numeric,,How old are you?,quasi_identifier,,,
+F,LICS_1,lics_1,,"Love for ice cream, item 1",Love for ice cream,ordinal,1 = Strongly disagree; 2 = Disagree; 3 = Neither agree nor disagree; 4 = Agree; 5 = Strongly agree,I love the taste of ice cream.,none,Love for Ice Cream Scale,,
+G,LICS_2,lics_2,,"Love for ice cream, item 2",Love for ice cream,ordinal,1 = Strongly disagree; 2 = Disagree; 3 = Neither agree nor disagree; 4 = Agree; 5 = Strongly agree,I look forward to eating ice cream.,none,Love for Ice Cream Scale,,
+H,LICS_3,lics_3,,"Love for ice cream, item 3",Love for ice cream,ordinal,1 = Strongly disagree; 2 = Disagree; 3 = Neither agree nor disagree; 4 = Agree; 5 = Strongly agree,I would choose ice cream over other desserts.,none,Love for Ice Cream Scale,,
+I,LICS_4,lics_4,,"Love for ice cream, item 4",Love for ice cream,ordinal,1 = Strongly disagree; 2 = Disagree; 3 = Neither agree nor disagree; 4 = Agree; 5 = Strongly agree,I could happily go a month without ice cream.,none,Love for Ice Cream Scale,,Reverse-scored.
+J,LICS_5,lics_5,,"Love for ice cream, item 5",Love for ice cream,ordinal,1 = Strongly disagree; 2 = Disagree; 3 = Neither agree nor disagree; 4 = Agree; 5 = Strongly agree,I seek out new places to get ice cream.,none,Love for Ice Cream Scale,,
+K,Flav_1,flavor_vanilla,,Likes vanilla,Favorite ice cream flavors,binary,0 = Not selected; 1 = Selected,Which flavors do you like?,none,,,
+L,Flav_2,flavor_chocolate,,Likes chocolate,Favorite ice cream flavors,binary,0 = Not selected; 1 = Selected,Which flavors do you like?,none,,,
+M,Flav_3,flavor_strawberry,,Likes strawberry,Favorite ice cream flavors,binary,0 = Not selected; 1 = Selected,Which flavors do you like?,none,,,
+N,Flav_4,flavor_other,,Likes other,Favorite ice cream flavors,binary,0 = Not selected; 1 = Selected,Which flavors do you like?,none,,,
+O,Memory,ice_cream_memory,,A memory involving ice cream,Ice cream memories,text,,Write about a memory that involves ice cream.,quasi_identifier,,,
+P,LICS_mean,lics_mean,,Love for ice cream (mean score),Love for ice cream,numeric,,,none,Love for Ice Cream Scale,,

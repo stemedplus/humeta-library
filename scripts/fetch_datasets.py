@@ -200,6 +200,31 @@ def read_dictionary(record_id: str, files: list[str], fetch_text) -> tuple[str, 
         return "", ""
 
 
+#: How HuMeta's README lists calculated scores: "* **Name** (Construct): Method. Details. Score column: `col`."
+SCORE_LINE = re.compile(r"^\*\s+\*\*(?P<name>[^*]+)\*\*\s+\((?P<construct>[^)]*)\):\s*(?P<text>.*?)\s*"
+                        r"(?:Score column:\s*`(?P<column>[^`]+)`\.?)?\s*$")
+
+
+def read_score_notes(record_id: str, files: list[str], fetch_text) -> list[dict]:
+    """How the deposit's calculated scores are worked out, from the "How measure scores are determined" section of the
+    README that HuMeta writes: [{name, construct, text, column}]. [] if there is no such README or section."""
+    name = next((f for f in files if f.lower() == "readme.md"), None)
+    if not name:
+        return []
+    try:
+        text = fetch_text(f"{K.API}/records/{record_id}/files/{urllib.parse.quote(name)}/content")[:MAX_DICTIONARY]
+    except Exception:  # noqa: BLE001 - no README just means no score notes
+        return []
+    section = re.search(r"^## How measure scores are determined\s*$(.*?)(?=^## |\Z)", text, re.M | re.S)
+    out = []
+    for line in (section.group(1) if section else "").splitlines():
+        m = SCORE_LINE.match(line.strip())
+        if m:
+            out.append({"name": m["name"].strip(), "construct": m["construct"].strip(),
+                        "text": m["text"].strip().rstrip("."), "column": (m["column"] or "").strip()})
+    return out
+
+
 def entry(record: dict, fetch, fetch_text=K.get_text) -> dict:
     """One dataset in the index."""
     s = K.summarize(record, fetch)
@@ -250,6 +275,8 @@ def entry(record: dict, fetch, fetch_text=K.get_text) -> dict:
         "consent_for_sharing": ethics.get("consent_for_sharing") or "",
         "metadata_file": dictionary,
         "metadata_csv": dictionary_text,
+        # For the data card: how its calculated scores are worked out (from HuMeta's README)
+        "score_notes": read_score_notes(s["id"], s["files"], fetch_text) if s["files_public"] else [],
     }
 
 

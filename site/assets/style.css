@@ -144,3 +144,5 @@ nav.jump a:hover, nav.jump a:focus-visible { color: var(--accent); border-bottom
 .empty-card { border: 1px dashed var(--softline, var(--line)); border-radius: 12px; padding: 14px 16px; margin-top: 22px; }
 .empty-card h2 { border: 0; margin: 0 0 6px; padding: 0; }
 @media print { nav.jump, .card-actions { display: none; } .card-side { margin-top: 0; } }
+.card-main tbody th { white-space: normal; background: none; font-weight: 600; }
+.card-main th { white-space: normal; }
