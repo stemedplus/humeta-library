@@ -1,0 +1,12 @@
+{
+  "recommendation": "correction",
+  "format_version": 1,
+  "submitted_at_utc": "2026-12-16T12:43:07Z",
+  "target_kind": "framework",
+  "target_id": "agenda_setting",
+  "change": "TEST: please close. This is a test of the HuMeta app's GitHub token, not a real correction. Nothing should change.",
+  "source": "",
+  "credit": {
+    "listed": false
+  }
+}
