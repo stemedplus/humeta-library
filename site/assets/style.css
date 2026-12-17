@@ -146,3 +146,5 @@ nav.jump a:hover, nav.jump a:focus-visible { color: var(--accent); border-bottom
 @media print { nav.jump, .card-actions { display: none; } .card-side { margin-top: 0; } }
 .card-main tbody th { white-space: normal; background: none; font-weight: 600; }
 .card-main th { white-space: normal; }
+.paper-line { margin: 6px 0 0; }
+.paper-line cite { font-style: normal; font-weight: 600; }

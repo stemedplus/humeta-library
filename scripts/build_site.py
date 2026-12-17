@@ -359,7 +359,7 @@ class Site:
     # ---------- cards: the shared layout of instrument, study, and dataset pages
     @staticmethod
     def card_header(crumb: str, title: str, byline: str, badges: list[tuple[str, str]],
-                    buttons: list[tuple[str, str, bool]], flag: str = "") -> str:
+                    buttons: list[tuple[str, str, bool]], flag: str = "", extra: str = "") -> str:
         """Title block: breadcrumb, an optional flag (such as "Made-up example"), byline, fact badges, and buttons
         (href, text, primary). Badge values are HTML; empty badges are left out."""
         badge_html = "".join(f'<span class="badge"><strong>{h(k)}</strong> {v}</span>' for k, v in badges if v)
@@ -368,7 +368,7 @@ class Site:
         return (f'{crumb}<div class="card-head"><div class="card-title">'
                 + (f'<p class="card-flag">{h(flag)}</p>' if flag else "")
                 + f'<h1>{h(title)}</h1>'
-                + (f'<p class="byline">{h(byline)}</p>' if byline else "")
+                + (f'<p class="byline">{h(byline)}</p>' if byline else "") + extra
                 + (f'<div class="badges">{badge_html}</div>' if badge_html else "")
                 + f'</div><div class="card-actions">{button_html}</div></div>')
 
@@ -1153,6 +1153,24 @@ class Site:
     def made_up(entry: dict) -> str:
         return "Made-up example" if "made-up example" in (entry.get("title") or "").lower() else ""
 
+    @staticmethod
+    def paper_html(paper: dict) -> str:
+        """A paper as the card names it: its title (linked), journal and year; the DOI link if that's all there is."""
+        url = f'https://doi.org/{paper["doi"]}'
+        if not paper.get("title"):
+            return f'<a href="{h(url)}">{h(url)}</a>'
+        where = ", ".join(str(x) for x in (paper.get("journal"), paper.get("year")) if x)
+        return f'<a href="{h(url)}"><cite>{h(paper["title"])}</cite></a>' + (f" ({h(where)})" if where else "")
+
+    def related_html(self, entry: dict) -> str:
+        """Related works other than the paper: earlier versions labelled as such."""
+        if "papers" not in entry:  # an index from before papers were told apart
+            items = [doi_link(r) if r.startswith("10.") else ext(r) for r in entry.get("related") or []]
+        else:
+            items = [f"Earlier version: {doi_link(r) if r.startswith('10.') else ext(r)}" for r in entry.get("earlier_versions") or []]
+            items += [doi_link(r) if r.startswith("10.") else ext(r) for r in entry.get("other_related") or []]
+        return ('<h2 id="works">Related works</h2><ul>' + "".join(f"<li>{x}</li>" for x in items) + "</ul>") if items else ""
+
     # ---------- dataset cards
     def what_in_data(self, ds: dict) -> str:
         groups = ds.get("groups") or []
@@ -1166,8 +1184,11 @@ class Site:
             rows.append(f'<tr><th scope="row">{h(g["group"])}</th><td>{h(cols)}</td><td>{h(g["answers"])}</td><td>{scores}</td></tr>')
         return ('<div class="tbl"><table><thead><tr><th scope="col">Group of columns</th><th scope="col">Columns</th>'
                 '<th scope="col">Answer options</th><th scope="col">Calculated score</th></tr></thead><tbody>'
-                + "".join(rows) + '</tbody></table></div><p class="note">Every column, with its wording, is under '
-                '<a href="#variables">Variables</a>.</p>')
+                + "".join(rows) + '</tbody></table></div><p class="note">'
+                + ('<strong>Standard columns</strong> are the ones HuMeta names the same way in every data set it describes '
+                   '(participant ID, age, gender, race and ethnicity, and the like), so data sets can be combined. '
+                   if any(g["group"] in ("Standard columns", "Common columns") for g in groups) else "")
+                + 'Every column, with its wording, is under <a href="#variables">Variables</a>.</p>')
 
     def dataset_page(self, ds: dict) -> None:
         root = "../../"
@@ -1184,6 +1205,7 @@ class Site:
                 shared.append((len(common), other))
         shared.sort(key=lambda x: (-x[0], x[1]["title"].lower()))
         study = self.study_of(ds)
+        papers = ds.get("papers") or []
         year = (ds.get("date") or "")[:4]
         access = ("Open" if ds.get("files_public", True) else "Restricted") if not ds.get("access_level") \
             else self._one(ds, "access_level", "access_level")
@@ -1194,7 +1216,9 @@ class Site:
             " · ".join(x for x in ("; ".join(ds.get("creators") or []), year) if x),
             [("DOI", h(ds.get("doi"))), ("License", h("; ".join(ds.get("licenses") or []))), ("Access", h(access)),
              ("Size", h(size))],
-            [(ds["url"], "Get the data", True), ("#cite", "Cite", False)], flag=self.made_up(ds)),
+            [(ds["url"], "Get the data", True)] + [(f'https://doi.org/{p["doi"]}', "Read the paper", False) for p in papers[:1]]
+            + [("#cite", "Cite", False)], flag=self.made_up(ds),
+            extra="".join(f'<p class="paper-line">Data for the paper {self.paper_html(p)}</p>' for p in papers)),
             self.card_tags(ds, root, "Who took part", "How it was collected")]
         lead = (f'<p class="lead">{h(ds["description"])}</p>' if ds.get("description") else '<p class="note">No summary yet.</p>')
         if study:
@@ -1225,6 +1249,9 @@ class Site:
                     for kind, title in groups if ds.get(kind)))
             main.append(self.describe_invite("data set", ds.get("files")))
         main.append(self.cite_box(self.entry_citation(ds, "Data set")))
+        if papers:
+            main.append('<p class="note">When you use these data, cite the paper too: '
+                        + "; ".join(self.paper_html(p) for p in papers) + ".</p>")
         links.append(("cite", "Cite"))
         if variables:
             main.append(f'<h2 id="variables">Variables <span class="count">({len(variables)})</span></h2>'
@@ -1246,9 +1273,7 @@ class Site:
                         + "".join(f'<li><a href="../{slug(o["id"])}/">{h(o["title"])}</a><span class="note">: '
                                   f'{h(self.dataset_byline(o))}</span></li>' for _, o in shared[:10]) + "</ul>")
             links.append(("related", f"Linked data sets ({len(shared[:10])})"))
-        if ds.get("related"):
-            main.append('<h2 id="works">Related works</h2><ul>' + "".join(
-                f"<li>{doi_link(r) if r.startswith('10.') else ext(r)}</li>" for r in ds["related"]) + "</ul>")
+        main.append(self.related_html(ds))
         main.append(self.correction_note("deposit"))
         head.append(self.jump_row(links))
         aside = []
