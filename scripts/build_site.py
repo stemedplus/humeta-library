@@ -50,8 +50,9 @@ REPO = Path(__file__).resolve().parent.parent
 
 
 def find_humeta() -> Path:
-    """A checkout of the HuMeta Portal: $HUMETA_DIR, or HuMeta/ next to this repository."""
-    for candidate in (os.environ.get("HUMETA_DIR"), REPO.parent / "HuMeta", REPO.parent / "humeta"):
+    """A checkout of the HuMeta Portal: $HUMETA_DIR, .humeta/ inside this repository (where the workflows check it
+    out), or HuMeta/ next to it."""
+    for candidate in (os.environ.get("HUMETA_DIR"), REPO / ".humeta", REPO.parent / "HuMeta", REPO.parent / "humeta"):
         if candidate and (Path(candidate) / "oem" / "library.py").is_file():
             return Path(candidate).resolve()
     raise SystemExit("The site builder uses the HuMeta Portal's code. Clone https://github.com/stemedplus/HuMeta "
