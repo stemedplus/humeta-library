@@ -202,3 +202,21 @@ def test_score_notes_come_from_humetas_readme():
     assert notes[1]["column"] == "" and notes[1]["text"].startswith("No overall score")
     assert F.read_score_notes("x", ["data.csv"], lambda url: readme) == []
     assert F.read_score_notes("x", ["README.md"], lambda url: "# Just a title") == []
+
+
+def test_finds_humeta_where_the_website_workflow_checks_it_out(tmp_path):
+    """site.yml checks HuMeta out to .humeta/ inside this repository: the daily fetch must find it there on its own
+    (it failed on 16 Dec 2026, when only the build step set HUMETA_DIR)."""
+    import os
+    import shutil
+    import subprocess
+    import sys
+
+    import build_site
+    repo = tmp_path / "humeta-library"
+    shutil.copytree(ROOT / "scripts", repo / "scripts")
+    (repo / ".humeta").symlink_to(build_site.HUMETA, target_is_directory=True)
+    env = {k: v for k, v in os.environ.items() if k != "HUMETA_DIR"}
+    run = subprocess.run([sys.executable, str(repo / "scripts" / "fetch_datasets.py"), "--help"], env=env,
+                         capture_output=True, text=True, timeout=60)
+    assert run.returncode == 0, run.stderr[-500:]
