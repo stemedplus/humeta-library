@@ -195,6 +195,42 @@ def read_score_notes(record_id: str, files: list[str], fetch_text) -> list[dict]
     return DC.score_notes(text)
 
 
+def paper_info(doi: str, fetch) -> dict:
+    """A paper's title, journal and year from Crossref's public API, for "Data for the paper ..." on the card.
+    Just the DOI if Crossref doesn't know it (or can't be reached): the card then shows the DOI link."""
+    doi = re.sub(r"^(https?://(dx\.)?doi\.org/|doi:)", "", doi.strip(), flags=re.I)
+    info = {"doi": doi}
+    if not doi.startswith("10."):
+        return info
+    try:
+        m = fetch(f"https://api.crossref.org/works/{urllib.parse.quote(doi, safe='/')}").get("message") or {}
+    except Exception:  # noqa: BLE001 - the DOI alone is still a link
+        return info
+    title = plain_text((m.get("title") or [""])[0])
+    journal = plain_text((m.get("container-title") or [""])[0])
+    year = (((m.get("issued") or {}).get("date-parts") or [[None]])[0] or [None])[0]
+    return {**info, **({"title": title} if title else {}), **({"journal": journal} if journal else {}),
+            **({"year": year} if year else {})}
+
+
+def related_works(md: dict, fetch) -> dict:
+    """The record's related works, by what they are: the papers the data are for ("Is supplement to"), earlier
+    versions of the deposit ("Is new version of"), and the rest."""
+    papers, earlier, other = [], [], []
+    for r in md.get("related_identifiers") or []:
+        ident = str(r.get("identifier") or "").strip()
+        relation = str((r.get("relation_type") or {}).get("id") or "").lower()
+        if not ident:
+            continue
+        if relation == "issupplementto":
+            papers.append(paper_info(ident, fetch))
+        elif relation == "isnewversionof":
+            earlier.append(ident)
+        else:
+            other.append(ident)
+    return {"papers": papers, "earlier_versions": _unique(earlier), "other_related": _unique(other)}
+
+
 def entry(record: dict, fetch, fetch_text=K.get_text) -> dict:
     """One dataset in the index."""
     s = K.summarize(record, fetch)
@@ -234,6 +270,8 @@ def entry(record: dict, fetch, fetch_text=K.get_text) -> dict:
         **{k: links.get(k, [] if isinstance(v, list) else "") for k, v in card_facts({}).items()},
         "keywords": [k for k in keywords if not KEYWORD.match(k) and not DOI_KEYWORD.match(k)],
         "related": _unique((r.get("identifier") or "") for r in md.get("related_identifiers") or []),
+        # For the data card: the paper the data are for (at the top of the card), earlier versions, other works
+        **related_works(md, fetch),
         # The study this deposit belongs to: the DOI in its humeta.json (a dataset deposited after the study was
         # registered). For a deposit in the Studies collection that is normally empty: its own DOI is the study's.
         "profile_doi": links.get("profile_doi") or "",

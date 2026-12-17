@@ -462,14 +462,15 @@ ICE_CREAM_DATASET = {
 
 def test_dictionary_groups_for_the_card():
     groups = {g["group"]: g for g in B.dictionary_groups(ICE_CREAM_DATASET["metadata_csv"], ICE_CREAM_DATASET["score_notes"])}
-    assert list(groups) == ["Love for ice cream", "Favorite ice cream flavors", "Ice cream memories", "Common columns"]
+    standard = list(groups)[-1]  # "Standard columns" (HuMeta's oem/datacard.py names them)
+    assert list(groups)[:3] == ["Love for ice cream", "Favorite ice cream flavors", "Ice cream memories"]
     love = groups["Love for ice cream"]
     assert (love["columns"], love["count"]) == ("F–J", 5) and love["answers"] == "1 Strongly disagree … 5 Strongly agree"
     assert love["scores"] == [("lics_mean", "Mean of items. Item 4 is reverse-scored")]
     assert groups["Favorite ice cream flavors"]["answers"] == "Tick box: 1 chosen, 0 not"
     assert groups["Favorite ice cream flavors"]["scores"] == [("", "No overall score (items used separately)")]
     assert groups["Ice cream memories"]["answers"] == "Free text" and groups["Ice cream memories"]["free_text"] == ["ice_cream_memory"]
-    assert groups["Common columns"]["columns"] == "D–E"
+    assert groups[standard]["columns"] == "D–E"
     assert B.dictionary_groups("name,label\nx,y\n") == []  # not a HuMeta data dictionary: the card lists variables instead
 
 
@@ -500,3 +501,21 @@ def test_a_deposit_missing_only_humeta_json_is_told_so():
     invite = B.Site.describe_invite("data set", ["README.md", "data-dictionary.csv", "data.csv"])
     assert "Add <code>humeta.json</code> to finish this card" in invite and "new version" in invite
     assert "Describe this data set with HuMeta" in B.Site.describe_invite("data set", ["data.csv"])
+
+
+def test_the_paper_is_at_the_top_of_the_data_card(tmp_path):
+    paper = {"doi": "10.1234/made-up.paper", "title": "Loving Ice Cream: A Made-Up Study", "journal": "Journal of Desserts",
+             "year": 2026}
+    ds = {**ICE_CREAM_DATASET, "papers": [paper], "earlier_versions": ["10.17613/icecr-00000"], "other_related": []}
+    index = tmp_path / "datasets.json"
+    index.write_text(json.dumps({"format": "humeta-dataset-index", "datasets": [ds]}), encoding="utf-8")
+    out = tmp_path / "site"
+    B.main(["--out", str(out), "--datasets", str(index), "--studies", str(tmp_path / "none.json")])
+    page = (out / "datasets" / "icecr-00002" / "index.html").read_text(encoding="utf-8")
+    head = page[:page.index('class="tag-panel"')]
+    assert 'Data for the paper <a href="https://doi.org/10.1234/made-up.paper"><cite>Loving Ice Cream' in head
+    assert "(Journal of Desserts, 2026)" in head and ">Read the paper</a>" in head
+    assert "cite the paper too" in page
+    works = page[page.index('id="works"'):]
+    assert "Earlier version:" in works and "made-up.paper" not in works  # the paper is at the top, not repeated
+    assert "<strong>Standard columns</strong> are the ones HuMeta names the same way" in page

@@ -202,3 +202,23 @@ def test_score_notes_come_from_humetas_readme():
     assert notes[1]["column"] == "" and notes[1]["text"].startswith("No overall score")
     assert F.read_score_notes("x", ["data.csv"], lambda url: readme) == []
     assert F.read_score_notes("x", ["README.md"], lambda url: "# Just a title") == []
+
+
+def test_related_works_tell_the_paper_and_earlier_versions_apart():
+    md = {"related_identifiers": [
+        {"identifier": "10.1080/made-up.2026.1", "scheme": "doi", "relation_type": {"id": "issupplementto"}},
+        {"identifier": "10.17613/aaaaa-00000", "scheme": "doi", "relation_type": {"id": "isnewversionof"}},
+        {"identifier": "https://example.org/protocol", "scheme": "url", "relation_type": {"id": "references"}}]}
+
+    def crossref(url):
+        assert url == "https://api.crossref.org/works/10.1080/made-up.2026.1"
+        return {"message": {"title": ["Drawing <i>Ice Cream</i>"], "container-title": ["Made-Up Journal"],
+                            "issued": {"date-parts": [[2026, 5]]}}}
+    works = F.related_works(md, crossref)
+    assert works["papers"] == [{"doi": "10.1080/made-up.2026.1", "title": "Drawing Ice Cream",
+                                "journal": "Made-Up Journal", "year": 2026}]
+    assert works["earlier_versions"] == ["10.17613/aaaaa-00000"] and works["other_related"] == ["https://example.org/protocol"]
+
+    def offline(url):
+        raise OSError(url)
+    assert F.related_works(md, offline)["papers"] == [{"doi": "10.1080/made-up.2026.1"}]  # the DOI is still a link
