@@ -48,9 +48,9 @@ import kcworks_lookup as K  # noqa: E402
 
 def _humeta_checkout() -> Path:
     """A checkout of the HuMeta Portal, for the data card code it shares with the Library (oem/datacard.py):
-    $HUMETA_DIR, or HuMeta/ next to this repository, as for scripts/build_site.py."""
+    $HUMETA_DIR, .humeta/ inside this repository (where the workflows check it out), or HuMeta/ next to it."""
     here = Path(__file__).resolve().parent.parent
-    for candidate in (os.environ.get("HUMETA_DIR"), here.parent / "HuMeta", here.parent / "humeta"):
+    for candidate in (os.environ.get("HUMETA_DIR"), here / ".humeta", here.parent / "HuMeta", here.parent / "humeta"):
         if candidate and (Path(candidate) / "oem" / "datacard.py").is_file():
             return Path(candidate).resolve()
     raise SystemExit("fetch_datasets.py uses the HuMeta Portal's code. Clone https://github.com/stemedplus/HuMeta "

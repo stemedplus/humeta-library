@@ -23,6 +23,8 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
+    env:
+      HUMETA_DIR: .humeta  # every step that runs the Library's scripts uses the HuMeta Portal's code
     steps:
       - uses: actions/checkout@v7
         with:
