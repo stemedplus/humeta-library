@@ -44,12 +44,6 @@ Contributors are told this before they submit.
 
 ## Talking with recommenders who don't use GitHub
 
-Most recommenders have no GitHub account and won't see comments here. If they asked for email updates
-(the pull request then says so, and carries a hidden `humeta-notify` line), the
-**Email updates to submitters** workflow emails them:
-
-* when someone with write access comments or reviews with a question or note (their reply comes back by email);
-* when the pull request is **merged** (accepted) or **closed** (not added), with your latest comment as the reason.
-
-So when you close a recommendation, leave a short comment first saying why. Without an email request, there
-is no way to reach the recommender beyond this page.
+Most recommenders have no GitHub account and won't see comments here. HuMeta doesn't email them, so if
+a recommendation needs a question answered or is closed, reach the recommender directly when they left a name
+or ORCID iD, and always leave a short comment here saying why.
