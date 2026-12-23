@@ -25,6 +25,10 @@
   function norm(s) { return (s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, ''); }
   records.forEach(function (r) { r._hay = norm(r.title + ' ' + r.kind + ' ' + r.text); r._title = norm(r.title); });
 
+  // Only web links and this site's own pages, never a javascript: or data: address (CodeQL: DOM text as HTML)
+  function safeHref(u) {
+    try { var x = new URL(u, location.href); return /^https?:$/.test(x.protocol) ? x.href : '#'; } catch (e) { return '#'; }
+  }
   function node(tag, cls, text) { var n = document.createElement(tag); if (cls) n.className = cls; if (text) n.textContent = text; return n; }
 
   function render() {
@@ -54,7 +58,7 @@
     results.textContent = '';
     hits.forEach(function (r) {
       var li = node('li'), a = node('a', 't', r.title);
-      a.href = r.url; li.appendChild(a);
+      a.href = safeHref(r.url); li.appendChild(a);
       var tags = node('div', 'tags');
       tags.appendChild(node('span', 'tag k', names[r.type]));
       if (r.kind && r.kind !== names[r.type]) tags.appendChild(node('span', 'tag k', r.kind));
