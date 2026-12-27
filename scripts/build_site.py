@@ -1593,8 +1593,8 @@ class Site:
                 counts[c["type"]] = counts.get(c["type"], 0) + 1
         parts = ['<h1>Contributors</h1>',
                  '<p class="lead">HuMeta is built by the people who use it. Everyone here recommended an instrument or theory, '
-                 'suggested a correction, reviewed a record, or tested the HuMeta Portal and reported a problem that was then '
-                 'fixed, and agreed to be listed.</p>']
+                 'suggested a correction, reviewed a record, contributed code, or tested the HuMeta Portal and reported a '
+                 'problem that was then fixed, and agreed to be listed.</p>']
         if counts:
             parts.append("<ul>" + "".join(f"<li>{h(contributors.TYPES[k])}: {n}</li>"
                                           for k, n in sorted(counts.items(), key=lambda kv: -kv[1])) + "</ul>")
@@ -1620,6 +1620,9 @@ class Site:
                   f'<li><strong>Recommend</strong> an instrument or theory, or <strong>suggest a correction</strong>, from the '
                   f'<a href="{root}recommend/">Recommend</a> page or the HuMeta Portal. You are credited when it is added.</li>'
                   '<li><strong>Send feedback</strong> from the HuMeta Portal. You are credited when your feedback leads to a fix.</li>'
+                  '<li><strong>Contribute code</strong> to the HuMeta Portal (see '
+                  '<a href="https://github.com/stemedplus/HuMeta/blob/main/CONTRIBUTING.md" rel="noopener">how to contribute</a>): '
+                  'when your pull request is merged, maintainers add you with your agreement.</li>'
                   '<li><strong>Review a record</strong>, test the portal in a workshop, or help another way: maintainers add you '
                   'with your agreement.</li></ul>'
                   '<p>No GitHub account is needed. The portal asks whether to list you, and the box starts ticked; untick it, '

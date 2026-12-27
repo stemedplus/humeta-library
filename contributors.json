@@ -1,5 +1,17 @@
 {
   "$schema": "schema/contributors.schema.json",
-  "about": "People who helped outside the portal (reviews, workshops, drafting), listed with their agreement. Recommendations, corrections and feedback from the HuMeta Portal are credited automatically and need no entry here. A record is named as instruments/<id>, frameworks/<id> or constructs/<id>.",
-  "contributors": []
+  "about": "People who helped outside the portal (code, testing, reviews, workshops, drafting), listed with their agreement. Recommendations, corrections and feedback sent from the HuMeta Portal are credited automatically and need no entry here. To add someone: copy an entry below, change the name, and describe each contribution. 'orcid' is optional (0000-0000-0000-0000). 'type' is one of: code, feedback, tested, reviewed, drafted, workshop, analysis, instrument, framework, correction, other. 'what' says what they did (up to 200 characters). 'date' is a year or year-month (2026 or 2026-12). 'link' is optional. For a record, use 'record': instruments/<id>, frameworks/<id> or constructs/<id>.",
+  "contributors": [
+    {
+      "name": "insearcher",
+      "contributions": [
+        {
+          "type": "feedback",
+          "what": "Found that keyboard focus went into the hidden sidebar on phones and tablets, then confirmed the fix with a screen reader",
+          "date": "2026-12",
+          "link": "https://github.com/stemedplus/HuMeta/issues/161"
+        }
+      ]
+    }
+  ]
 }

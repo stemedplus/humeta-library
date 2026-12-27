@@ -31,6 +31,7 @@ TYPES = {
     "instrument_contribution": "Contributed an instrument their team wrote",
     "analysis": "Recommended an analysis for the portal",
     "feedback": "Tested the portal and reported a problem that was fixed",
+    "code": "Contributed code to the HuMeta Portal",
     "reviewed": "Reviewed a record",
     "tested": "Tested the portal",
     "drafted": "Drafted a field module or vocabulary",

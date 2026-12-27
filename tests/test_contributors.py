@@ -110,6 +110,9 @@ def test_site_lists_contributors_and_credits_records(tmp_path):
 def test_empty_page_says_how_to_be_listed(tmp_path):
     out = tmp_path / "_site"
     lib = library_copy(tmp_path)
+    manual = json.loads((lib / "contributors.json").read_text(encoding="utf-8"))
+    manual["contributors"] = []   # nobody listed yet
+    (lib / "contributors.json").write_text(json.dumps(manual), encoding="utf-8")
     B.main(["--out", str(out), "--library", str(lib), "--portal-credits", str(tmp_path / "none.json")])
     page = (out / "contributors" / "index.html").read_text(encoding="utf-8")
     assert "No one is listed yet" in page and "How to be listed" in page and "No GitHub account is needed" in page
@@ -123,3 +126,19 @@ def test_additions_from_module_7_are_credited(tmp_path):
         ' "credit": {"name": "Ada Lovelace", "listed": true}}', encoding="utf-8")
     found = C.from_suggestions(lib, lambda kind, data: "")
     assert [(c["name"], c["type"]) for c in found] == [("Ada Lovelace", "additions")]
+
+
+def test_code_contributions_and_the_first_listed_contributor(tmp_path):
+    # The real file: insearcher is listed, and code contributions have their own description.
+    people = json.loads((ROOT / "contributors.json").read_text(encoding="utf-8"))["contributors"]
+    assert people[0]["name"] == "insearcher" and "orcid" not in people[0]
+    assert C.TYPES["code"] == "Contributed code to the HuMeta Portal"
+    out = tmp_path / "_site"
+    lib = library_copy(tmp_path)
+    manual = json.loads((lib / "contributors.json").read_text(encoding="utf-8"))
+    manual["contributors"].append({"name": "Dev Example", "contributions": [
+        {"type": "code", "what": "Command-line tool", "date": "2026-12", "link": "https://github.com/stemedplus/HuMeta/pull/143"}]})
+    (lib / "contributors.json").write_text(json.dumps(manual), encoding="utf-8")
+    assert B.main(["--out", str(out), "--library", str(lib), "--portal-credits", str(tmp_path / "none.json")]) == 0
+    page = (out / "contributors" / "index.html").read_text(encoding="utf-8")
+    assert "insearcher" in page and "Contributed code to the HuMeta Portal" in page and "Contribute code" in page
