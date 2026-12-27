@@ -133,6 +133,9 @@ def merge(contributions: list[dict]) -> list[dict]:
         p = people.setdefault(key, {"name": c["name"], "orcid": c["orcid"], "contributions": []})
         p["orcid"] = p["orcid"] or c["orcid"]
         item = {k: c[k] for k in ("type", "what", "date", "record", "link")}
+        # the same pull request or issue credited twice (by hand and automatically): keep the first
+        if item["link"] and any(i["link"] == item["link"] and i["type"] == item["type"] for i in p["contributions"]):
+            continue
         if item not in p["contributions"]:
             p["contributions"].append(item)
     for p in people.values():

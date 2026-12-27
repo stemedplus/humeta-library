@@ -6,6 +6,10 @@
 * **Feedback that led to a fix**: issues in the portal's repository labeled ``feedback`` and closed as
   completed, whose tester agreed to be listed (the hidden ``humeta-credit`` marker the portal adds).
 * **Analysis recommendations** merged into the portal's ``suggestions/analyses/`` with a listed credit.
+* **Pull requests and GitHub reports** whose author ticked "List me on the HuMeta Contributors page" in
+  the pull request template or issue form: a pull request once merged (code), a report once closed as
+  completed (feedback). The name shown is the one they gave, or else their GitHub username. Unticking the
+  box later takes them off at the next daily build.
 
 Only public GitHub data is read. If GitHub can't be reached, the list published with the current
 website is reused, so a failed fetch never empties the page.
@@ -28,6 +32,13 @@ API = "https://api.github.com"
 PUBLISHED = "https://stemedplus.github.io/humeta-library/data/portal_credits.json"
 MARKER = re.compile(r"<!--\s*humeta-credit\s+(\{.*?\})\s*-->", re.DOTALL)
 PAGE = re.compile(r"^\[([^\]]+)\]")
+COMMENT = re.compile(r"<!--.*?-->", re.DOTALL)
+#: the ticked box, as the pull request template and the issue forms write it
+OPT_IN = re.compile(r"^[ \t]*[-*][ \t]*\[[xX]\][ \t]*(?:\*\*)?List me on the (?:HuMeta )?Contributors page", re.MULTILINE)
+#: "Name to show (optional): Ana Ruiz" in the pull request template; "### Name to show ...\n\nAna Ruiz" in an issue form
+SHOW_AS_LINE = re.compile(r"^[ \t]*(?:\*\*)?Name to show[^:\n]*:(?:\*\*)?[ \t]*(\S[^\n]*)$", re.MULTILINE | re.IGNORECASE)
+SHOW_AS_FORM = re.compile(r"^###[ \t]*Name to show[^\n]*\n+[ \t]*(\S[^\n]*)", re.MULTILINE | re.IGNORECASE)
+MAX_NAME = 120
 
 
 def get(url: str):
@@ -66,6 +77,44 @@ def feedback_credits(issues: list[dict]) -> list[dict]:
     return out
 
 
+def opted_in_name(body: str, login: str) -> str:
+    """The name to list if the author ticked the box ('' if not): the one they gave, else their username."""
+    text = COMMENT.sub("", body or "")  # an example inside a comment is not a tick
+    if not OPT_IN.search(text):
+        return ""
+    for pattern in (SHOW_AS_FORM, SHOW_AS_LINE):
+        m = pattern.search(text)
+        name = m.group(1).strip().strip("`*_ ").strip() if m else ""
+        if name and name.lower() not in {"no response", "_no response_"} and "<" not in name and "://" not in name:
+            return name[:MAX_NAME]
+    return (login or "").strip()
+
+
+def ticked_credits(items: list[dict]) -> list[dict]:
+    """Merged pull requests (code) and fixed reports (feedback) whose author asked to be listed."""
+    out = []
+    for item in items:
+        user = item.get("user") or {}
+        if user.get("type") == "Bot":
+            continue
+        is_pr = "merged_at" in item or bool(item.get("pull_request"))
+        if is_pr:
+            if not item.get("merged_at"):
+                continue
+            kind, date, what = "code", item["merged_at"], item.get("title", "")
+        else:
+            if item.get("state") != "closed" or item.get("state_reason") != "completed":
+                continue
+            if marker_credit(item.get("body") or ""):  # feedback sent from the portal: credited above
+                continue
+            kind, date, what = "feedback", item.get("closed_at") or "", "Reported: " + (item.get("title") or "")
+        name = opted_in_name(item.get("body") or "", user.get("login", ""))
+        if name:
+            out.append({"name": name, "orcid": "", "type": kind, "what": what[:200], "date": date[:7],
+                        "link": item.get("html_url", "")})
+    return out
+
+
 def analysis_credits(files: list[tuple[str, dict]]) -> list[dict]:
     out = []
     for link, data in files:
@@ -76,14 +125,19 @@ def analysis_credits(files: list[tuple[str, dict]]) -> list[dict]:
     return out
 
 
-def fetch() -> list[dict]:
-    issues, page = [], 1
+def all_pages(url: str) -> list[dict]:
+    items, page = [], 1
     while True:
-        batch = get(f"{API}/repos/{PORTAL_REPO}/issues?labels=feedback&state=closed&per_page=100&page={page}")
-        issues += batch
+        batch = get(f"{url}&per_page=100&page={page}")
+        items += batch
         if len(batch) < 100:
-            break
+            return items
         page += 1
+
+
+def fetch() -> list[dict]:
+    issues = [i for i in all_pages(f"{API}/repos/{PORTAL_REPO}/issues?state=closed") if not i.get("pull_request")]
+    pulls = all_pages(f"{API}/repos/{PORTAL_REPO}/pulls?state=closed")
     files = []
     try:
         listing = get(f"{API}/repos/{PORTAL_REPO}/contents/suggestions/analyses")
@@ -94,7 +148,7 @@ def fetch() -> list[dict]:
     for entry in listing:
         if entry.get("type") == "file" and entry.get("name", "").endswith(".json"):
             files.append((entry.get("html_url", ""), get(entry["download_url"])))
-    return feedback_credits(issues) + analysis_credits(files)
+    return feedback_credits(issues) + analysis_credits(files) + ticked_credits(issues + pulls)
 
 
 def main(argv: list[str] | None = None) -> int:
