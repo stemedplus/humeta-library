@@ -142,3 +142,42 @@ def test_code_contributions_and_the_first_listed_contributor(tmp_path):
     assert B.main(["--out", str(out), "--library", str(lib), "--portal-credits", str(tmp_path / "none.json")]) == 0
     page = (out / "contributors" / "index.html").read_text(encoding="utf-8")
     assert "insearcher" in page and "Contributed code to the HuMeta Portal" in page and "Contribute code" in page
+
+
+PR_BODY = """## What does this change, and why?
+Adds the export.
+
+## Credit
+<!-- Tick the box to be listed. -->
+- [x] List me on the HuMeta Contributors page
+Name to show (optional): Shashank S.
+"""
+
+
+def test_ticking_the_box_lists_people():
+    pr = {"user": {"login": "shashank-dev", "type": "User"}, "merged_at": "2026-12-20T10:00:00Z", "title": "Add schema.org export",
+          "body": PR_BODY, "html_url": "https://github.com/stemedplus/HuMeta/pull/142"}
+    unmerged = dict(pr, merged_at=None, html_url="u")
+    unticked = dict(pr, body=PR_BODY.replace("[x]", "[ ]"), html_url="t")
+    no_name = dict(pr, body=PR_BODY.replace("Shashank S.", ""), html_url="n")
+    in_comment = dict(pr, body="<!-- - [x] List me on the HuMeta Contributors page -->", html_url="c")
+    bot = dict(pr, user={"login": "dependabot[bot]", "type": "Bot"}, html_url="b")
+    report = {"user": {"login": "insearcher"}, "state": "closed", "state_reason": "completed", "closed_at": "2026-12-12T00:00:00Z",
+              "title": "Keyboard focus goes into the hidden sidebar", "html_url": "https://github.com/stemedplus/HuMeta/issues/161",
+              "body": "### What happened?\n\nFocus...\n\n### Credit\n\n- [X] List me on the HuMeta Contributors page\n\n"
+                      "### Name to show (optional)\n\n_No response_"}
+    not_fixed = dict(report, state_reason="not_planned", html_url="x")
+    credits = F.ticked_credits([pr, unmerged, unticked, no_name, in_comment, bot, report, not_fixed])
+    assert credits == [
+        {"name": "Shashank S.", "orcid": "", "type": "code", "what": "Add schema.org export", "date": "2026-12",
+         "link": "https://github.com/stemedplus/HuMeta/pull/142"},
+        {"name": "shashank-dev", "orcid": "", "type": "code", "what": "Add schema.org export", "date": "2026-12", "link": "n"},
+        {"name": "insearcher", "orcid": "", "type": "feedback", "what": "Reported: Keyboard focus goes into the hidden sidebar",
+         "date": "2026-12", "link": "https://github.com/stemedplus/HuMeta/issues/161"}]
+
+
+def test_a_contribution_listed_twice_shows_once():
+    manual = C.contribution("insearcher", "", "feedback", "Found the focus problem", "2026-12", link="https://x/161")
+    auto = C.contribution("insearcher", "", "feedback", "Reported: focus", "2026-12", link="https://x/161")
+    people = C.merge([manual, auto])
+    assert [c["what"] for c in people[0]["contributions"]] == ["Found the focus problem"]

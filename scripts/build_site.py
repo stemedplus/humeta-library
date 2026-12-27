@@ -1620,9 +1620,10 @@ class Site:
                   f'<li><strong>Recommend</strong> an instrument or theory, or <strong>suggest a correction</strong>, from the '
                   f'<a href="{root}recommend/">Recommend</a> page or the HuMeta Portal. You are credited when it is added.</li>'
                   '<li><strong>Send feedback</strong> from the HuMeta Portal. You are credited when your feedback leads to a fix.</li>'
-                  '<li><strong>Contribute code</strong> to the HuMeta Portal (see '
+                  '<li><strong>Contribute code or report a problem on GitHub</strong> (see '
                   '<a href="https://github.com/stemedplus/HuMeta/blob/main/CONTRIBUTING.md" rel="noopener">how to contribute</a>): '
-                  'when your pull request is merged, maintainers add you with your agreement.</li>'
+                  'tick <em>List me on the HuMeta Contributors page</em> in your pull request or report. You are added '
+                  'automatically once it is merged or fixed, and you can untick it at any time to be taken off.</li>'
                   '<li><strong>Review a record</strong>, test the portal in a workshop, or help another way: maintainers add you '
                   'with your agreement.</li></ul>'
                   '<p>No GitHub account is needed. The portal asks whether to list you, and the box starts ticked; untick it, '
@@ -2001,8 +2002,8 @@ def gather_people(lib: Library, library: Path, portal_credits: Path | None) -> l
         if c["record"] and "/" in c["record"].strip("/"):
             kind, rid = c["record"].strip("/").split("/", 1)
             c["record"] = Site.url(kind, rid)
-    return contributors.merge(contributors.from_suggestions(library, record_for)
-                              + contributors.from_portal(portal_credits) + manual)
+    return contributors.merge(manual + contributors.from_suggestions(library, record_for)
+                              + contributors.from_portal(portal_credits))
 
 
 def humeta_labels() -> dict[str, dict[str, str]]:
