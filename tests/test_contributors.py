@@ -141,7 +141,7 @@ def test_code_contributions_and_the_first_listed_contributor(tmp_path):
     (lib / "contributors.json").write_text(json.dumps(manual), encoding="utf-8")
     assert B.main(["--out", str(out), "--library", str(lib), "--portal-credits", str(tmp_path / "none.json")]) == 0
     page = (out / "contributors" / "index.html").read_text(encoding="utf-8")
-    assert "insearcher" in page and "Contributed code to the HuMeta Portal" in page and "Contribute code" in page
+    assert "insearcher" in page and "Contributed code to the HuMeta Portal" in page and "Contribute on GitHub" in page
 
 
 PR_BODY = """## What does this change, and why?
@@ -181,3 +181,22 @@ def test_a_contribution_listed_twice_shows_once():
     auto = C.contribution("insearcher", "", "feedback", "Reported: focus", "2026-12", link="https://x/161")
     people = C.merge([manual, auto])
     assert [c["what"] for c in people[0]["contributions"]] == ["Found the focus problem"]
+
+
+def test_library_repository_credits_keep_their_kind():
+    tick = "\n\n- [x] List me on the HuMeta Contributors page\n"
+    closed = {"state": "closed", "state_reason": "completed", "closed_at": "2026-12-20T00:00:00Z", "user": {"login": "ana"}}
+    rec = dict(closed, title="Recommend: Grit Scale", labels=[{"name": "recommend instrument"}], body="..." + tick,
+               html_url="https://github.com/stemedplus/humeta-library/issues/40")
+    fix = dict(closed, title="Fix GCI citation", labels=[{"name": "library correction"}], body=tick, html_url="f")
+    bug = dict(closed, title="Search box broken on phones", labels=[], body=tick, html_url="b")
+    pr = {"user": {"login": "lee"}, "merged_at": "2026-12-21T00:00:00Z", "title": "Add three response scales",
+          "body": tick, "html_url": "p"}
+    got = {c["link"]: (c["type"], c["what"]) for c in F.ticked_credits([rec, fix, bug, pr], repo="library")}
+    assert got == {"https://github.com/stemedplus/humeta-library/issues/40": ("instrument", "Recommend: Grit Scale"),
+                   "f": ("correction", "Fix GCI citation"),
+                   "b": ("library", "Reported: Search box broken on phones"),
+                   "p": ("library", "Add three response scales")}
+    assert C.TYPES["library"] == "Improved the HuMeta Library"
+    # the portal's repository is unchanged: a pull request is code
+    assert F.ticked_credits([pr])[0]["type"] == "code"
