@@ -8,7 +8,8 @@
 * **Analysis recommendations** merged into the portal's ``suggestions/analyses/`` with a listed credit.
 * **Pull requests and GitHub reports** whose author ticked "List me on the HuMeta Contributors page" in
   the pull request template or issue form: a pull request once merged (code), a report once closed as
-  completed (feedback). The name shown is the one they gave, or else their GitHub username. Unticking the
+  completed (feedback). The Library's own repository works the same way: a recommendation or correction
+  form keeps its type, and other merged pull requests and fixed reports count as Library work. The name shown is the one they gave, or else their GitHub username. Unticking the
   box later takes them off at the next daily build.
 
 Only public GitHub data is read. If GitHub can't be reached, the list published with the current
@@ -28,6 +29,10 @@ import urllib.request
 from pathlib import Path
 
 PORTAL_REPO = "stemedplus/humeta"
+LIBRARY_REPO = "stemedplus/humeta-library"
+#: the Library's issue forms (by label) -> contribution type; other Library reports and pull requests are "library"
+LIBRARY_LABELS = {"recommend instrument": "instrument", "recommend framework": "framework",
+                  "library correction": "correction"}
 API = "https://api.github.com"
 PUBLISHED = "https://stemedplus.github.io/humeta-library/data/portal_credits.json"
 MARKER = re.compile(r"<!--\s*humeta-credit\s+(\{.*?\})\s*-->", re.DOTALL)
@@ -90,8 +95,11 @@ def opted_in_name(body: str, login: str) -> str:
     return (login or "").strip()
 
 
-def ticked_credits(items: list[dict]) -> list[dict]:
-    """Merged pull requests (code) and fixed reports (feedback) whose author asked to be listed."""
+def ticked_credits(items: list[dict], repo: str = "portal") -> list[dict]:
+    """Merged pull requests and fixed reports whose author asked to be listed.
+
+    In the portal's repository a pull request is code and a report is feedback. In the Library's repository a
+    report made with a recommendation or correction form keeps that type, and anything else is "library"."""
     out = []
     for item in items:
         user = item.get("user") or {}
@@ -101,13 +109,20 @@ def ticked_credits(items: list[dict]) -> list[dict]:
         if is_pr:
             if not item.get("merged_at"):
                 continue
-            kind, date, what = "code", item["merged_at"], item.get("title", "")
+            kind = "library" if repo == "library" else "code"
+            date, what = item["merged_at"], item.get("title", "")
         else:
             if item.get("state") != "closed" or item.get("state_reason") != "completed":
                 continue
             if marker_credit(item.get("body") or ""):  # feedback sent from the portal: credited above
                 continue
-            kind, date, what = "feedback", item.get("closed_at") or "", "Reported: " + (item.get("title") or "")
+            date = item.get("closed_at") or ""
+            if repo == "library":
+                labels = {label.get("name") for label in item.get("labels", [])}
+                kind = next((LIBRARY_LABELS[n] for n in LIBRARY_LABELS if n in labels), "library")
+                what = item.get("title") or "" if kind != "library" else "Reported: " + (item.get("title") or "")
+            else:
+                kind, what = "feedback", "Reported: " + (item.get("title") or "")
         name = opted_in_name(item.get("body") or "", user.get("login", ""))
         if name:
             out.append({"name": name, "orcid": "", "type": kind, "what": what[:200], "date": date[:7],
@@ -148,7 +163,10 @@ def fetch() -> list[dict]:
     for entry in listing:
         if entry.get("type") == "file" and entry.get("name", "").endswith(".json"):
             files.append((entry.get("html_url", ""), get(entry["download_url"])))
-    return feedback_credits(issues) + analysis_credits(files) + ticked_credits(issues + pulls)
+    lib_issues = [i for i in all_pages(f"{API}/repos/{LIBRARY_REPO}/issues?state=closed") if not i.get("pull_request")]
+    lib_pulls = all_pages(f"{API}/repos/{LIBRARY_REPO}/pulls?state=closed")
+    return (feedback_credits(issues) + analysis_credits(files) + ticked_credits(issues + pulls)
+            + ticked_credits(lib_issues + lib_pulls, repo="library"))
 
 
 def main(argv: list[str] | None = None) -> int:

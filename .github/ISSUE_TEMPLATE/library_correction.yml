@@ -40,3 +40,15 @@ body:
       options:
         - label: "This contains no item text I lack permission to share and no confidential information."
           required: true
+  - type: checkboxes
+    id: credit
+    attributes:
+      label: Credit
+      description: Optional. Once your suggestion is added or fixed, you are listed on the public [Contributors page](https://stemedplus.github.io/humeta-library/contributors/). You can untick this later to be taken off.
+      options:
+        - label: List me on the HuMeta Contributors page
+  - type: input
+    id: show_as
+    attributes:
+      label: Name to show (optional)
+      description: Leave blank to be listed by your GitHub username.

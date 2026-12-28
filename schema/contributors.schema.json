@@ -24,7 +24,7 @@
               "additionalProperties": false,
               "required": ["type"],
               "properties": {
-                "type": {"enum": ["instrument", "framework", "correction", "analysis", "feedback", "code", "reviewed", "tested", "drafted", "workshop", "other"]},
+                "type": {"enum": ["instrument", "framework", "correction", "analysis", "feedback", "code", "library", "reviewed", "tested", "drafted", "workshop", "other"]},
                 "what": {"type": "string", "maxLength": 200},
                 "record": {"type": "string", "pattern": "^(instruments|frameworks|constructs)/[A-Za-z0-9_.-]+$"},
                 "date": {"type": "string", "pattern": "^\\d{4}(-\\d{2})?$"},
