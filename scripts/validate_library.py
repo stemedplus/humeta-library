@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # Copyright (C) 2026 Julie C. Libarkin
 # SPDX-License-Identifier: AGPL-3.0-or-later
-"""Validate the HuMeta instrument library (this repository).
+"""Validate the HuMeta library catalogue (this repository).
 
 Checks every file against its JSON Schema, then checks cross-references:
 file names match ids, construct ids exist, evidence points at a real
@@ -388,7 +388,7 @@ def load_vocabularies(source: str | None) -> dict | None:
 
 if __name__ == "__main__":
     import argparse
-    ap = argparse.ArgumentParser(description="Validate the HuMeta instrument library.")
+    ap = argparse.ArgumentParser(description="Validate the HuMeta library catalogue.")
     ap.add_argument("library", nargs="?", type=Path, default=Path(__file__).resolve().parent.parent)
     ap.add_argument("--vocabularies", help="path or URL of the HuMeta profile's vocabularies.json")
     args = ap.parse_args()

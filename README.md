@@ -1,4 +1,4 @@
-# HuMeta Instrument Library
+# HuMeta library catalogue
 
 A community-curated, version-controlled library of research instruments,
 starting with STEM education research and growing with the social sciences
@@ -10,7 +10,7 @@ The library describes instruments. It never stores item text, unless an
 instrument's terms explicitly allow republishing, and even then it links
 instead of copying by default.
 
-**Browse it at the [HuMeta Library website](https://stemedplus.github.io/humeta-library/).**
+**Browse it at the [HuMeta library catalogue website](https://stemedplus.github.io/humeta-library/).**
 Recommend an instrument, theory, or correction from its
 [Recommend page](https://stemedplus.github.io/humeta-library/recommend/), or with
 the [issue forms](https://github.com/stemedplus/humeta-library/issues/new/choose).

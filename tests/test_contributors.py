@@ -197,6 +197,6 @@ def test_library_repository_credits_keep_their_kind():
                    "f": ("correction", "Fix GCI citation"),
                    "b": ("library", "Reported: Search box broken on phones"),
                    "p": ("library", "Add three response scales")}
-    assert C.TYPES["library"] == "Improved the HuMeta Library"
+    assert C.TYPES["library"] == "Improved the HuMeta library catalogue"
     # the portal's repository is unchanged: a pull request is code
     assert F.ticked_credits([pr])[0]["type"] == "code"

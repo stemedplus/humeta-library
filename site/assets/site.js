@@ -1,4 +1,4 @@
-// HuMeta Library: sorting on the compare page.
+// HuMeta library catalogue: sorting on the compare page.
 (function () {
   var sel = document.getElementById('sort'), table = document.getElementById('compare');
   if (!sel || !table) return;
@@ -12,7 +12,7 @@
     rows.forEach(function (r) { body.appendChild(r); });
   });
 })();
-// HuMeta Library: search on the home page. Every page works without this script.
+// HuMeta library catalogue: search on the home page. Every page works without this script.
 (function () {
   var data = document.getElementById('index');
   if (!data) return;

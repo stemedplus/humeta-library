@@ -1,6 +1,6 @@
 # HuMeta identifier policy
 
-HuMeta gives every record in the HuMeta Instrument Library a persistent identifier: every
+HuMeta gives every record in the HuMeta library catalogue a persistent identifier: every
 instrument, instrument version, item, shared construct, and theory or framework. This page
 says what the identifiers look like, what they promise, and how to cite them.
 
@@ -127,7 +127,7 @@ identifier. The whole library is downloadable as data from the website and from 
 Cite a record with its identifier, not with the address in your browser's address bar. Every
 record page shows its identifier with a copy button and a ready-made citation, for example:
 
-> Geoscience Concept Inventory (GCI). HuMeta Instrument Library record hmi0004, release
+> Geoscience Concept Inventory (GCI). HuMeta library catalogue record hmi0004, release
 > v2026.12.01. https://w3id.org/humeta/instrument/hmi0004. Accessed 2026-12-05.
 
 To cite the library as a whole, use its release DOI (see [`CITATION.cff`](CITATION.cff)). In

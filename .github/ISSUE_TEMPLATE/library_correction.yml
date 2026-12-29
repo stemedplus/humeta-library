@@ -1,5 +1,5 @@
 name: Suggest a correction to a library record
-description: Fix or add to an instrument, theory, or construct already in the HuMeta Library.
+description: Fix or add to an instrument, theory, or construct already in the HuMeta library catalogue.
 title: "Correction: "
 labels: [library correction]
 body:

@@ -1,12 +1,12 @@
 cff-version: 1.2.0
-message: "If you use the HuMeta Instrument Library, please cite it as below."
-title: "HuMeta Instrument Library"
+message: "If you use the HuMeta library catalogue, please cite it as below."
+title: "HuMeta library catalogue"
 type: dataset
 authors:
   - family-names: Libarkin
     given-names: Julie C.
     affiliation: Michigan State University
-  - name: "HuMeta Instrument Library contributors"
+  - name: "HuMeta library catalogue contributors"
 repository: "https://github.com/stemedplus/humeta-library"
 url: "https://stemedplus.github.io/humeta-library/"
 license: CC-BY-SA-4.0

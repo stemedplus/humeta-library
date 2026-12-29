@@ -1,5 +1,5 @@
 name: Recommend an instrument
-description: Suggest a research instrument for the HuMeta Library. Only the first three questions are required.
+description: Suggest a research instrument for the HuMeta library catalogue. Only the first three questions are required.
 title: "Recommend: "
 labels: [recommend instrument]
 body:
