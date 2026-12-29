@@ -58,11 +58,11 @@
     "access_type": "unclear",
     "item_text_shareable": true,
     "answer_key_shareable": false,
-    "terms_summary": "Lead developer has approved storing question text in the HuMeta Instrument Library. The answer key is not stored unless separately approved.",
+    "terms_summary": "Lead developer has approved storing question text in the HuMeta library catalogue. The answer key is not stored unless separately approved.",
     "terms_url": "https://geocognitionresearchlaboratory.com/2018/11/20/the-geoscience-concept-inventory/",
     "item_text_basis": {
       "basis": "written_permission",
-      "evidence": "Developer approved storing Climate Change Concept Inventory question text in the library, then named the STEMEd+ instrument library (2026-10-31), and confirmed the permission for the HuMeta Instrument Library after the rename (2026-11-02). Developer chose to release the item text in this library under CC BY-SA 4.0 (2026-10-31).",
+      "evidence": "Developer approved storing Climate Change Concept Inventory question text in the library, then named the STEMEd+ instrument library (2026-10-31), and confirmed the permission for the HuMeta Instrument Library after the rename (2026-11-02), and for the HuMeta library catalogue after the next rename (2026-12-29). Developer chose to release the item text in this library under CC BY-SA 4.0 (2026-10-31).",
       "granted_by": "Julie C. Libarkin (lead developer)",
       "granted_on": "2026-11-02",
       "license": "CC BY-SA 4.0"
