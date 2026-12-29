@@ -1,4 +1,4 @@
-# Contributing to the HuMeta Instrument Library
+# Contributing to the HuMeta library catalogue
 
 This repository holds the library's records and the community's recommendations. You don't need to
 know anything about the HuMeta Portal's code to contribute.

@@ -1,6 +1,6 @@
 name: Library website
 
-# Builds the HuMeta Library website and publishes it to GitHub Pages
+# Builds the HuMeta library catalogue website and publishes it to GitHub Pages
 # (https://stemedplus.github.io/humeta-library/). The site includes data/library.tar.gz, the library's
 # own files, which the HuMeta Portal reads; so publishing the site is how a merged change reaches the
 # portal. Rebuilt daily, so new deposits in the STEMEd+ Library's Data and Studies collections appear on

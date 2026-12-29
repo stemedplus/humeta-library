@@ -1,6 +1,6 @@
 # Copyright (C) 2026 Julie C. Libarkin
 # SPDX-License-Identifier: AGPL-3.0-or-later
-"""Build the HuMeta Library website from this repository's records.
+"""Build the HuMeta library catalogue website from this repository's records.
 
 The site is static: one page per instrument, theory or lens, and construct,
 a reference page for response scales and standard variables, a search page,
@@ -272,19 +272,19 @@ class Site:
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>{h(title)}{"" if rel == "" else " · HuMeta Library"}</title>
+<title>{h(title)}{"" if rel == "" else " · HuMeta library catalogue"}</title>
 <meta name="description" content="{h(description or 'Research instruments, theories, and constructs for education, social science, and humanities research.')}">
 <link rel="canonical" href="{h(canonical)}">
 <link rel="stylesheet" href="{root}assets/style.css">
 <link rel="stylesheet" href="{root}assets/stemedplus-theme.css">
-<link rel="alternate" type="application/rss+xml" title="HuMeta Library: instruments" href="{root}feeds/instruments.xml">
+<link rel="alternate" type="application/rss+xml" title="HuMeta library catalogue: instruments" href="{root}feeds/instruments.xml">
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
 <div class="sp-bar"><div class="sp-in"><a class="sp-logo" href="https://stemedplus.org/"><img src="{root}assets/stemedplus-commons-logo-white.png" alt="STEMEd+ Commons home" width="263" height="91"></a><input type="checkbox" id="sp-menu-toggle" class="sp-toggle"><label for="sp-menu-toggle" class="sp-burger"><span class="sp-burger-icon" aria-hidden="true"></span>Menu</label><nav class="sp-nav" aria-label="STEMEd+ Commons"><ul class="sp-top"><li class="sp-has"><a href="https://stemedplus.org/stemed-features/">Features</a><svg class="sp-chev" width="12" height="12" viewBox="0 0 12 12" fill="none" aria-hidden="true"><path d="M1.5 4L6 8L10.5 4" stroke="currentColor" stroke-width="1.5"/></svg><ul class="sp-sub"><li><a href="https://works.hcommons.org/collections/stemedplus/records?q=&amp;l=list&amp;p=1&amp;s=10&amp;sort=newest">STEMEd+ Library</a></li><li><a href="https://stemedplus.org/sites/">STEMEd+ Sites</a></li><li><a href="https://stemedplus.profile.hcommons.org/members/">STEMEd+ Members</a></li><li><a href="https://stemedplus.org/stemed-groups/">STEMEd+ Groups</a></li></ul></li><li class="sp-has"><a href="https://stemedplus.org/stemed-resources/">Resources</a><svg class="sp-chev" width="12" height="12" viewBox="0 0 12 12" fill="none" aria-hidden="true"><path d="M1.5 4L6 8L10.5 4" stroke="currentColor" stroke-width="1.5"/></svg><ul class="sp-sub"><li><a href="https://stemedplus.org/stemed-commons-frequently-asked-questions/">STEMEd+ Commons FAQ</a></li><li><a href="https://theseekershub.stemedplus.org/">The Seekers’ Hub: A Job Board</a></li><li><a href="https://stemedplus.github.io/stemed-funding/">Find Funding</a></li><li><a href="https://stemedplus.github.io/STEMEd-Digest/">STEMEd+ Digest</a></li><li><a href="https://stemedplus.github.io/stem-ed-research-programs/">STEMEd+ Graduate Programs</a></li><li><a href="https://stemedplus.github.io/stemed-conferences/">STEMEd+ Conferences</a></li><li><a href="https://stemedplus.github.io/stemed-professional-learning/">Professional Learning: K-12, Informal Education</a></li><li><a href="https://stemedplus.github.io/stemed-faculty-development/">STEMEd+ Faculty Development</a></li><li><a href="https://stemedplus.github.io/stemed-deadlines/">STEMEd+ Deadlines</a></li></ul></li><li class="sp-has"><a href="https://stemedplus.org/about/">Learn More</a><svg class="sp-chev" width="12" height="12" viewBox="0 0 12 12" fill="none" aria-hidden="true"><path d="M1.5 4L6 8L10.5 4" stroke="currentColor" stroke-width="1.5"/></svg><ul class="sp-sub"><li><a href="https://stemedplus.org/about/">About</a></li><li><a href="https://stemedplus.org/learn-more/">Governance</a></li><li><a href="https://stemedplus.org/vision-research/">Vision &amp; Research</a></li><li><a href="https://support.hcommons.org/">Help &amp; Support</a></li></ul></li><li><a href="https://stemedplus.org/collaborate/">Partner with Us</a></li><li><a href="https://stemedplus.org/contact-us/">Contact Us</a></li><li><a href="https://stemedplus.org/join-stemed/">Join STEMEd+</a></li><li><a href="https://stemedplus.org/stemed-commons-frequently-asked-questions/">Get Started &amp; FAQs</a></li></ul></nav><a class="sp-login" href="https://stemedplus.org/wp-login.php">Log in</a></div></div>
 <div class="sp-notice" role="note" style="background:#fff7dc;border-bottom:1px solid #e8d9a0;color:#33301f;font:15px/1.5 system-ui,-apple-system,'Segoe UI',Roboto,sans-serif"><div style="max-width:1100px;margin:0 auto;padding:10px 20px"><strong>Under construction.</strong> These resources are currently being built out. We do not scrape the web; instead, we use public RSS feeds and APIs, or request permission where public feeds do not exist. Thank you for your patience! <a href="https://github.com/stemedplus/humeta-library/issues/new?template=instrument_submission.yml" style="color:#014704;font-weight:600">Suggest a resource</a>.</div></div>
 <header class="top"><div class="wrap">
-<a class="brand" href="{root}">HuMeta Library</a>
+<a class="brand" href="{root}">HuMeta library catalogue</a>
 <nav aria-label="Library sections"><a href="{root}#instrument">Instruments</a> <a href="{root}#theory">Theories and lenses</a> <a href="{root}#construct">Constructs</a> <a href="{root}studies/">Studies</a> <a href="{root}datasets/">Datasets</a> <a href="{root}variables/">Find variables</a> <a href="{root}compare/">Compare instruments</a> <a href="{root}reference/">Scales and variables</a> <a href="{root}about/">About</a> <a href="{root}contributors/">Contributors</a> <a class="navbtn" href="{root}recommend/">Recommend an instrument</a></nav>
 </div></header>
 <div class="wrap top-join">{self.join_box("top")}</div>
@@ -321,7 +321,7 @@ class Site:
     @staticmethod
     def join_box(where: str) -> str:
         """The STEMEd+ Commons invitation shown at the top and bottom of every page."""
-        return (f'<div class="join join-{where}" role="note"><p><strong>The HuMeta Library is part of STEMEd+ Commons.</strong> '
+        return (f'<div class="join join-{where}" role="note"><p><strong>The HuMeta library catalogue is part of STEMEd+ Commons.</strong> '
                 f'Join free to deposit instruments in the {ext(COLLECTION_URL, "HuMeta Instrument Library collection")}, share '
                 f'your work in the {ext(STEMEDPLUS_COLLECTION_URL, "STEMEd+ collection")}, follow new work, and connect with '
                 'STEM+ education researchers. You can sign in with GitHub, Google, ORCID, or your institution.</p>'
@@ -865,7 +865,7 @@ class Site:
                  '<h2>Fixing an existing record</h2><p>Use the <strong>Suggest a correction</strong> link at the bottom of any '
                  'instrument, theory, or construct page. The form opens with the record already filled in.</p>']
         self.write_page("recommend/", "Recommend an instrument", "\n".join(parts),
-                        "Recommend a research instrument for the HuMeta Library.")
+                        "Recommend a research instrument for the HuMeta library catalogue.")
 
     def compare_page(self) -> None:
         root = "../"
@@ -1244,7 +1244,7 @@ class Site:
                 main.append(f'<h2 id="data">What\'s in the data</h2>{in_data}')
                 links.append(("data", "What's in the data"))
             if any(ds.get(k) for k, _ in groups):  # HuMeta keywords can still name instruments, constructs, theories
-                main.append('<h2 id="connects">Connects to the HuMeta Library</h2>' + "".join(
+                main.append('<h2 id="connects">Connects to the HuMeta library catalogue</h2>' + "".join(
                     f"<h3>{h(title)}</h3><ul>" + "".join(f"<li>{self.linked(kind, x, root)}</li>" for x in ds[kind]) + "</ul>"
                     for kind, title in groups if ds.get(kind)))
             main.append(self.describe_invite("data set", ds.get("files")))
@@ -1370,11 +1370,11 @@ class Site:
                             f'<a href="../../{self.url("datasets", d["id"])}">{h(d["title"])}</a>' for d in e["datasets"])
                         + "</li>")
         body = f"""<h1>Published instruments not yet in the Library</h1>
-<p class="lead">Instruments that datasets in the {ext(DATA_COLLECTION_URL, "STEMEd+ Data collection")} say they used, by the DOI of their publication, that the HuMeta Library doesn't describe yet. Studies that give the same DOI are linked here, and in the HuMeta Portal's Module 6.</p>
+<p class="lead">Instruments that datasets in the {ext(DATA_COLLECTION_URL, "STEMEd+ Data collection")} say they used, by the DOI of their publication, that the HuMeta library catalogue doesn't describe yet. Studies that give the same DOI are linked here, and in the HuMeta Portal's Module 6.</p>
 <p class="note">When one of these is added to the Library with the same DOI as its original citation, its datasets move to its Library page automatically. Know one of them well? Recommend it in the {ext(PORTAL_URL or REPO_URL, "HuMeta Portal")} (Module 2, Recommend).</p>
 {"<ul class='plain'>" + "".join(rows) + "</ul>" if rows else "<p>None yet. In the HuMeta Portal, a published instrument that isn't in the Library can be linked by its DOI (Modules 2 and 7); deposits then carry the keyword <code>humeta:instrument-doi:&lt;doi&gt;</code>.</p>"}"""
         self.write_page("instruments/published/", "Published instruments not yet in the Library", body,
-                        "Instruments datasets used, linked by DOI, that the HuMeta Library doesn't describe yet.")
+                        "Instruments datasets used, linked by DOI, that the HuMeta library catalogue doesn't describe yet.")
 
     # ---------- the variable catalog (metadata only)
     def variables_page(self) -> None:
@@ -1641,7 +1641,7 @@ class Site:
     def about_page(self) -> None:
         root = "../"
         n = len(self.lib.instruments), len(self.lib.frameworks), len(self.lib.constructs)
-        parts = ['<h1>About the HuMeta Library</h1>',
+        parts = ['<h1>About the HuMeta library catalogue</h1>',
                  f'<p class="lead">A community-curated library of research instruments ({n[0]}), theories and lenses ({n[1]}), '
                  f'and shared constructs ({n[2]}) for education, social science, and humanities research. It started with '
                  'STEM education research.</p>',
@@ -1667,8 +1667,8 @@ class Site:
                  f'<h2>Contribute</h2><p><a href="{root}recommend/">Recommend an instrument</a> that is missing, or use the '
                  '"Suggest a correction" link at the bottom of any record. Suggestions are reviewed before they are added. '
                  f'Everyone who helps can be credited, with or without a GitHub account: see <a href="{root}contributors/">Contributors</a>.</p>',
-                 f'<h2>Cite</h2><p>HuMeta Instrument Library, HuMeta Portal. {h(LIBRARY_SITE_URL)} (accessed {self.today}).</p>']
-        self.write_page("about/", "About the HuMeta Library", "\n".join(parts))
+                 f'<h2>Cite</h2><p>HuMeta library catalogue, HuMeta Portal. {h(LIBRARY_SITE_URL)} (accessed {self.today}).</p>']
+        self.write_page("about/", "About the HuMeta library catalogue", "\n".join(parts))
 
     def lib_rubric_credit(self) -> str:
         doc = json.loads((self.lib.root / "evidence_rubric.json").read_text(encoding="utf-8"))
@@ -1718,7 +1718,7 @@ class Site:
                           facet_select("evid", "Evidence", "Any evidence", lambda v: EVID_LABELS.get(v, v)),
                           facet_select("dev", "How it was developed", "Any basis", lambda v: DEV_SHORT.get(v, v))])
         body = f"""<div class="hero">
-<h1>HuMeta Library</h1>
+<h1>HuMeta library catalogue</h1>
 <p class="lead">Research instruments, theories, and constructs for education, social science, and humanities research: what each instrument measures, how to get it, and the evidence reported for it.</p>
 <p class="cta"><a class="btn secondary" href="recommend/">Recommend an instrument</a> <a href="compare/">Compare instruments by their evidence</a></p>
 </div>
@@ -1734,7 +1734,7 @@ class Site:
 {"".join(lists)}
 </div>
 <script type="application/json" id="index">{index_json}</script>"""
-        self.write_page("", "HuMeta Library", body, depth=0)
+        self.write_page("", "HuMeta library catalogue", body, depth=0)
 
     # ---------- shared bits
     @staticmethod
@@ -1931,10 +1931,10 @@ class Site:
                          f'<guid isPermaLink="true">{xml_escape(link)}</guid>{date}{cats}'
                          f"<description>{xml_escape(desc)}</description></item>")
         feed = ('<?xml version="1.0" encoding="utf-8"?>\n<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom"><channel>'
-                "<title>HuMeta Library: instruments</title>"
+                "<title>HuMeta library catalogue: instruments</title>"
                 f"<link>{LIBRARY_SITE_URL}</link>"
                 f'<atom:link href="{LIBRARY_SITE_URL}feeds/instruments.xml" rel="self" type="application/rss+xml"/>'
-                "<description>Research instruments in the HuMeta Library, most recently added first.</description>"
+                "<description>Research instruments in the HuMeta library catalogue, most recently added first.</description>"
                 "<language>en</language>" + "".join(items) + "</channel></rss>\n")
         (self.out / "feeds").mkdir(exist_ok=True)
         (self.out / "feeds" / "instruments.xml").write_text(feed, encoding="utf-8")

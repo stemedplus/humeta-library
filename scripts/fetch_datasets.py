@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # Copyright (C) 2026 Julie C. Libarkin
 # SPDX-License-Identifier: AGPL-3.0-or-later
-"""Read the STEMEd+ Library's Data or Studies collection into an index the HuMeta Library links.
+"""Read the STEMEd+ Library's Data or Studies collection into an index the HuMeta library catalogue links.
 
 Datasets live in the STEMEd+ Commons Library, in the Data
 subcollection; registered studies (a study's design, deposited from the HuMeta Portal's
