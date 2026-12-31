@@ -1,0 +1,4 @@
+{
+  "about": "Deposits in the HuMeta Instrument Library collection that maintainers have looked at and decided not to link from an instrument record, for now or for good. scripts/check_instrument_deposits.py leaves them off its daily list. See deposits/README.md.",
+  "deposits": []
+}
