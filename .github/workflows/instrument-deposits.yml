@@ -1,0 +1,35 @@
+name: Instrument deposit check
+
+# Every day, list the deposits in the HuMeta Instrument Library collection of the STEMEd+ Commons Library
+# that the catalogue doesn't link to yet, in one issue labeled "instrument deposits". A comment is added
+# when new deposits arrive. Nothing is added to the catalogue. See deposits/README.md.
+
+on:
+  schedule:
+    - cron: "41 11 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: instrument-deposits
+  cancel-in-progress: false
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - name: Update the review issue
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: python scripts/check_instrument_deposits.py --update

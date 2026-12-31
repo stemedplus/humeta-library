@@ -179,6 +179,9 @@ To fill in an entry from a deposit link (title, DOI, license, collection):
 `python scripts/kcworks_lookup.py <link> --kind manual`. When someone recommends
 an instrument through the issue form, a workflow runs the same lookup and
 comments on the issue.
+Deposits made in the collection *without* a recommendation are not missed: a daily
+workflow lists any the catalogue doesn't link to yet in an issue labeled
+**instrument deposits** (see [`deposits/README.md`](deposits/README.md)).
 
 **Development basis.** An instrument does not need a theory. `development.basis`
 records whether it was built from a theory (`framework_ids` or `theory_named`),
